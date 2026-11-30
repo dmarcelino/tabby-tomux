@@ -521,3 +521,22 @@ Setup: Windows Tabby with the `recover-failed-connect` build installed from the 
 | Tabby restarted with the new build | `tomux plugin loaded`. SSH login, then `tmux connection opened on SSH session #1 (tab new)`; the tab bound `@215` and sized it to 228x58. No warning or error from tomux. The two `error: [object Object]` lines after `Checking for updates` are Tabby's and appear in earlier runs too |
 
 Not checked: a failed connect followed by "Press any key to reconnect" and a key press (task 4.2), and an empty `tmux -V` reply in a running Tabby (task 4.3). Both need a temporary `tmux` wrapper on the host and were dropped; the unit tests in `src/connectFailure.spec.ts` and `src/tmux/connection.spec.ts` cover them. An invalid session name without a reconnect offer (task 4.4) is not yet checked.
+
+### macOS, 2026-11-30
+
+Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its DevTools port, plugin linked to the `integration` branch at 787a5b5 (566 unit tests). `log.txt` showed `tomux plugin loaded`. The SSH host was the same Mac with tmux 3.8, reached through a second, throwaway `sshd` started as the user on `127.0.0.1:2246`. That `sshd` ran every command through a `ForceCommand` script whose mode file decided what `tmux -V` and `tmux -CC` did: pass through, answer `tmux -V` empty once, or answer `tmux -V` empty and make `tmux -CC` print `zsh:1: command not found: tmux` and exit 127. The real `sshd`, the user's `PATH` and the `tmux` on the host were not changed. An SSH profile for that `sshd` and two tomux profiles (`rfc-test` and `bad.name`) were added for this run and removed afterwards. Key presses were real key events sent to the focused terminal (DevTools `Input.dispatchKeyEvent`). Each result was read from the tab's xterm.js buffer and the tab's `reconnectOffered`, and checked on the host with `tmux list-windows` / `tmux list-clients`.
+
+| Check | Result |
+|---|---|
+| Tab opened with tmux working | Connected and bound `@217`. One tmux client in control mode |
+| Mode set to broken, the SSH connection dropped (session `sshd` killed) | "Lost the connection to tmux…", then "Press any key to reconnect" (Tabby's own offer) |
+| Key press, still broken (task 4.2) | `log.txt`: `tmux -V gave no output, continuing without the tmux version (no output; stderr: ""; EOF: yes; …; SSH session destroyed: no)`, then `tmux connection failed …: Error: tmux control mode did not start (lost); the host printed: "zsh:1: command not found: tmux"`. The tab showed the same error and "Press any key to reconnect" again |
+| Second key press, still broken | The same error and the offer a third time. The `ForceCommand` log shows one `tmux -V` and one `tmux -CC` per press |
+| Mode set back to pass through, key press | Reconnected to `@217` (`tab adopt @217`). No other window in the session, one control client |
+| Connection dropped, `tmux -V` answers empty once, key press (task 4.3) | One warning `tmux -V gave no output, continuing without the tmux version …`, then `tmux connection opened` on the first try, back on `@217` |
+| All tabs closed, new tab opened, `tmux -V` answers empty once (task 4.3) | Same warning, then `tmux connection opened on SSH session #6 (tab new)`, bound `@220` |
+| Throwaway `sshd` stopped, key press three times | Each press: "Could not connect: Error: Connection refused (os error 61)" and "Press any key to reconnect". Counted in the whole buffer after each press: 1, 2, 3 errors and 2, 3, 4 offers |
+| `sshd` started again, key press | Reconnected to `@220` |
+| tomux profile with session name `bad.name` (task 4.4) | `tmux does not allow "." in session names.` and no "Press any key to reconnect" (`reconnectOffered` false). Two key presses changed nothing, and no command reached the host |
+
+Not checked: a failure in the attach stage (no window bound) in a running Tabby, and an empty `tmux -V` with the SSH session destroyed. The unit tests cover both.

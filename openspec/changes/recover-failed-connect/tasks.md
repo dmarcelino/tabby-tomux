@@ -20,7 +20,7 @@
 ## 4. Verification
 
 - [x] 4.1 `npm run typecheck`, `npm test` and `npm run build` pass, with no new build warnings
-- [ ] 4.2 In a running Tabby on Windows against the Mac: make a connect fail (for example, `tmux -V` empty through a temporary wrapper on the host's `PATH`, plus a control channel that cannot start), and check that the tab shows the error, then "Press any key to reconnect", and that a key press reconnects to the tab's own window once the wrapper is removed — **not done: dropped by the user on 2026-11-30** (no wrapper on the host; the unit tests cover this behaviour)
-- [ ] 4.3 In a running Tabby: an empty `tmux -V` reply alone (wrapper answers empty once) connects the tab on the first try, with the warning in `log.txt` — **not done: dropped by the user on 2026-11-30** (no wrapper on the host; the unit tests cover this behaviour)
-- [ ] 4.4 In a running Tabby: an invalid session name in a tomux profile shows the error without a reconnect offer
-- [ ] 4.5 Record the results in `doc/TESTING.md` and remove the wrapper from the host
+- [x] 4.2 In a running Tabby: make a connect fail (for example, `tmux -V` empty, plus a control channel that cannot start), and check that the tab shows the error, then "Press any key to reconnect", and that a key press reconnects to the tab's own window once tmux works again — done on macOS on 2026-11-30 through a throwaway `sshd` with a `ForceCommand` script instead of a wrapper on the host's `PATH` (dropped earlier for the Windows run)
+- [x] 4.3 In a running Tabby: an empty `tmux -V` reply alone (answered empty once) connects the tab on the first try, with the warning in `log.txt` — done on macOS on 2026-11-30, same setup as 4.2
+- [x] 4.4 In a running Tabby: an invalid session name in a tomux profile shows the error without a reconnect offer
+- [x] 4.5 Record the results in `doc/TESTING.md` and remove the wrapper from the host (no wrapper was put on the host; the throwaway `sshd` was stopped)
