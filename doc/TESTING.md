@@ -540,3 +540,16 @@ Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its
 | tomux profile with session name `bad.name` (task 4.4) | `tmux does not allow "." in session names.` and no "Press any key to reconnect" (`reconnectOffered` false). Two key presses changed nothing, and no command reached the host |
 
 Not checked: a failure in the attach stage (no window bound) in a running Tabby, and an empty `tmux -V` with the SSH session destroyed. The unit tests cover both.
+
+## Demo GIF recording (`scripts/demo`), 2026-11-30
+
+Setup: Tabby 1.0.238 on macOS, started by `scripts/demo/record.mjs` with `TOMUX_DEV=1`, a separate data folder (`--user-data-dir` and `TABBY_CONFIG_DIRECTORY`) and the plugin built from branch `demo-gif`. `log.txt` in that folder showed `tomux plugin loaded` at both starts. The host was the demo container from `scripts/demo/host.sh`: Debian 13 with tmux 3.5a, reached at `127.0.0.1:2222`. The real Tabby config was not used: its modification time was the same before and after the first launch.
+
+Two full takes ran without errors. In each:
+- At start, Tabby opened the default tomux profile, which created session `demo` with one tab, and the host showed one client.
+- `tmux new-window -n top htop` typed in that tab opened a `top` tab running htop.
+- `tmux rename-window build` renamed the first tab to `build`.
+- A real click on `+` opened a third tab, and `tmux list-windows` in it listed `0: build`, `1: top`, `2: tmux:2`.
+- A clock loop (`while sleep 1; do date +%T; done`) was started, Tabby was quit with `HostAppService.quit()` and started again 4 s later. The three tabs came back in the same order. The clock tab showed lines from the seconds while Tabby was closed, htop was live, and `build` showed its history. The host had `0:build, 1:top, 2:tmux:2` at the end.
+
+Tab names were read from the tab headers. The other results were read from the recorded frames.

@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Short, title-free prompt so tab titles come from tmux window names.
+PS1='\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
+export TERM=${TERM:-xterm-256color}

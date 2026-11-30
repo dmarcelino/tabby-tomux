@@ -2,6 +2,8 @@
 
 A [Tabby](https://github.com/Eugeny/tabby) plugin that uses tmux control mode (`tmux -CC`) so that each tmux window on a remote host is a native Tabby tab, the way iTerm2's tmux integration works.
 
+![tomux demo: tmux windows open as Tabby tabs, follow renames, and come back with their history after Tabby quits and restarts](doc/demo.gif)
+
 Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
 
 ## Requirements
@@ -102,6 +104,10 @@ Restart Tabby after each `npm run build`. Tabby silently skips a plugin whose `p
 Use a host you can SSH into that has tmux 3.x, with a Tabby SSH profile for it. Two problems seen when developing on macOS:
 - **Local Network permission.** Until Tabby is allowed under System Settings → Privacy & Security → Local Network, its connections to LAN addresses fail with "No route to host". This includes its proxy commands. As a stopgap, forward a local port with `ssh -N -L 127.0.0.1:2222:localhost:22 <host>` and point the profile at `127.0.0.1:2222`.
 - **Agent login failure without an agent.** With a private key set and no SSH agent running, Tabby 1.0.238 first tries agent login with the key's `.pub`. That attempt fails with `Key(AgentFailure)`, and every later login attempt on the connection then fails with "Inconsistent". Setting the profile's authentication method to "Public key" avoids it.
+
+### Demo GIF
+
+`doc/demo.gif` is recorded by a script against a throwaway Docker host. See [scripts/demo/README.md](scripts/demo/README.md) to record it again.
 
 ### Private settings
 

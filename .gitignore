@@ -17,3 +17,6 @@ typings/
 *~
 \#*\#
 .#*
+
+# Demo recording: generated keys, Tabby data folder and frames
+scripts/demo/.work/

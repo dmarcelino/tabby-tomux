@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AuthorizedKeysFile /etc/ssh/demo_authorized_keys
+AcceptEnv LANG LC_*
