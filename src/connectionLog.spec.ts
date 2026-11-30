@@ -27,7 +27,7 @@ describe('connectionLogLine', () => {
 
 describe('withConnectContext', () => {
     it('appends the session and tab to a warning from the connection', () => {
-        expect(withConnectContext('tmux -V gave no output, trying once more (x)', { sessionLabel: 'SSH session #2', tabLabel: 'tab new' }))
-            .toBe('tmux -V gave no output, trying once more (x) (SSH session #2, tab new)')
+        expect(withConnectContext('tmux -V gave no output, continuing without the tmux version (x)', { sessionLabel: 'SSH session #2', tabLabel: 'tab new' }))
+            .toBe('tmux -V gave no output, continuing without the tmux version (x) (SSH session #2, tab new)')
     })
 })

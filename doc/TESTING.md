@@ -511,3 +511,13 @@ Setup: Windows Tabby with the tabby-trzsz plugin, a tomux tab on the `integratio
 | tmux 3.4: `send-keys C-j` and `send-keys 0x0a` with `extended-keys` off, on and always, the program asking for modifyOtherKeys | Both reached the program as `\n` in every mode |
 
 Not checked: `trz` (upload), tmux 3.5 or later with extended keys, and pasting LF-only text on Windows into nano or fzf (it now arrives as `\n`, as in a plain SSH tab).
+
+## Failed connect offers a reconnect; empty `tmux -V` reply does not block (change recover-failed-connect, task 4.5), 2026-11-30
+
+Setup: Windows Tabby with the `recover-failed-connect` build installed from the tarball (the installed `dist/index.js` is identical to the build), a tomux tab on the Mac (tmux 3.8).
+
+| Check | Result |
+|---|---|
+| Tabby restarted with the new build | `tomux plugin loaded`. SSH login, then `tmux connection opened on SSH session #1 (tab new)`; the tab bound `@215` and sized it to 228x58. No warning or error from tomux. The two `error: [object Object]` lines after `Checking for updates` are Tabby's and appear in earlier runs too |
+
+Not checked: a failed connect followed by "Press any key to reconnect" and a key press (task 4.2), and an empty `tmux -V` reply in a running Tabby (task 4.3). Both need a temporary `tmux` wrapper on the host and were dropped; the unit tests in `src/connectFailure.spec.ts` and `src/tmux/connection.spec.ts` cover them. An invalid session name without a reconnect offer (task 4.4) is not yet checked.

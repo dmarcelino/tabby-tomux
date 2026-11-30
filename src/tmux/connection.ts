@@ -55,7 +55,7 @@ export interface TomuxConnectionOptions {
     detachTimeoutMs?: number
     /** Names the SSH session the connection runs on, for the log (e.g. "SSH session #2"). */
     sessionLabel?: string
-    /** Receives warnings worth a log line, such as a retried version check. */
+    /** Receives warnings worth a log line, such as an empty `tmux -V` reply. */
     warn?: (message: string) => void
 }
 
@@ -65,6 +65,10 @@ export const SESSION_SWITCHED_REASON = 'session-switched'
 const DEFAULT_READY_TIMEOUT_MS = 10_000
 const DEFAULT_DETACH_TIMEOUT_MS = 2_000
 const CREATED_FORMAT = 'display-message -p "#{session_created} #{client_created}"'
+/** Most of what the host printed before control mode that a connect error shows (design D4). */
+const PRINTED_LIMIT = 500
+/** Raw text kept for it, with room for the escape sequences that cleaning removes. */
+const PRINTED_RAW_LIMIT = 4 * PRINTED_LIMIT
 
 /** The host's tmux is missing or older than MIN_TMUX_VERSION. */
 export class TmuxVersionError extends Error {
@@ -104,6 +108,12 @@ export class TomuxConnection {
     private sessionId: string | null = null
     /** Date.now() of the last bytes received from the channel (ping liveness). */
     private lastDataAt = 0
+    /**
+     * Text received before the readiness probe answered, for the connect error
+     * (change recover-failed-connect, design D4). Null once ready, so a working
+     * connection keeps no copy of the pane output.
+     */
+    private printed: { decoder: TextDecoder, text: string } | null = { decoder: new TextDecoder(), text: '' }
 
     /**
      * Connect to `sessionName`, creating it if needed.
@@ -146,8 +156,8 @@ export class TomuxConnection {
         private readonly transport: ControlTransport,
         private readonly channel: ControlChannel,
         readonly sessionName: string,
-        /** Output of `tmux -V`, trimmed (e.g. "tmux 3.5a"). */
-        readonly tmuxVersion: string,
+        /** Output of `tmux -V`, trimmed (e.g. "tmux 3.5a"); null when its reply was empty. */
+        readonly tmuxVersion: string | null,
         private readonly opts: TomuxConnectionOptions,
     ) {
         this.closed = new Promise(resolve => {
@@ -155,12 +165,17 @@ export class TomuxConnection {
         })
         this.gateway = new TmuxGateway(data => this.write(data))
         this.client = new TmuxControlClient(this.gateway)
-        this.client.setVersion(tmuxVersion)
+        if (tmuxVersion !== null) {
+            this.client.setVersion(tmuxVersion)
+        }
         this.wireGateway()
 
         this.subscriptions.add(channel.data$.subscribe(bytes => {
             if (this._state === 'open') {
                 this.lastDataAt = Date.now()
+                if (this.printed) {
+                    this.printed.text = keepPrintedTail(this.printed.text + this.printed.decoder.decode(bytes, { stream: true }))
+                }
                 this.gateway.ingest(bytes)
             }
         }))
@@ -287,12 +302,20 @@ export class TomuxConnection {
 
     private async init (readyTimeoutMs: number): Promise<void> {
         const ended = this.closed.then(state => {
-            throw new Error(`tmux control connection ended while connecting (${state}${this.exitReason ? `: ${this.exitReason}` : ''})`)
+            const reason = `${state}${this.exitReason ? `: ${this.exitReason}` : ''}`
+            // After the handshake control mode did start, and the text is protocol lines.
+            if (this.printed && !this.gateway.isHandshakeDone) {
+                const printed = cleanPrinted(this.printed.text + this.printed.decoder.decode())
+                throw new Error(`tmux control mode did not start (${reason}); ` +
+                    (printed ? `the host printed: ${JSON.stringify(printed)}` : 'the host printed nothing'))
+            }
+            throw new Error(`tmux control connection ended while connecting (${reason})`)
         })
         // Keep an unobserved rejection from surfacing when init succeeds.
         ended.catch(() => undefined)
 
         await Promise.race([this.client.awaitReady(readyTimeoutMs), ended])
+        this.printed = null
         const [created, windows] = await Promise.race([
             Promise.all([
                 this.client.sendCommand(CREATED_FORMAT, CommandFlags.TolerateErrors),
@@ -387,16 +410,23 @@ export class TomuxConnection {
 
 /**
  * Run `tmux -V` and check it against MIN_TMUX_VERSION. Returns the trimmed
- * version string. Output that does not start with "tmux " means tmux is not
+ * version string, or null when the reply was empty while the SSH session
+ * stayed alive (change recover-failed-connect, design D3: an empty reply says
+ * nothing about the host's tmux, so the connect goes on with the version
+ * unknown). Output that does not start with "tmux " means tmux is not
  * installed. A version string without major.minor (e.g. "tmux master", a
  * development build) is accepted.
  */
-async function checkTmuxVersion (transport: ControlTransport, warn?: (message: string) => void): Promise<string> {
+async function checkTmuxVersion (transport: ControlTransport, warn?: (message: string) => void): Promise<string | null> {
     const required = `${MIN_TMUX_VERSION.major}.${MIN_TMUX_VERSION.minor}`
     let output: string
     try {
-        output = (await readTmuxVersionRetryingEmpty(transport, warn)).trim()
+        output = (await transport.readTmuxVersion()).trim()
     } catch (error) {
+        if (error instanceof TmuxVersionNoOutputError && !error.sessionDestroyed) {
+            warn?.(`tmux -V gave no output, continuing without the tmux version (${error.message})`)
+            return null
+        }
         const detail = error instanceof Error ? error.message : String(error)
         throw new TmuxVersionError(`no usable tmux (tmux -V failed: ${detail})`, required)
     }
@@ -412,26 +442,35 @@ async function checkTmuxVersion (transport: ControlTransport, warn?: (message: s
 }
 
 /**
- * Run `tmux -V`, and once more on a new channel when the first reply was empty
- * while the SSH session stayed alive (change retry-empty-tmux-version: at
- * Tabby startup the reply is sometimes lost, and a second attempt answers).
+ * The last PRINTED_RAW_LIMIT characters of `text`. When that cuts it, they
+ * start after the first line break in them (if any), so an escape sequence
+ * cut in half does not show up as text.
  */
-async function readTmuxVersionRetryingEmpty (transport: ControlTransport, warn?: (message: string) => void): Promise<string> {
-    try {
-        return await transport.readTmuxVersion()
-    } catch (error) {
-        if (!(error instanceof TmuxVersionNoOutputError) || error.sessionDestroyed) {
-            throw error
-        }
-        warn?.(`tmux -V gave no output, trying once more (${error.message})`)
-        try {
-            return await transport.readTmuxVersion()
-        } catch (second) {
-            // The session can go between the attempts; keep the first details.
-            const detail = second instanceof Error ? second.message : String(second)
-            throw new Error(`${detail} (first attempt: ${error.message})`)
-        }
+function keepPrintedTail (text: string): string {
+    if (text.length <= PRINTED_RAW_LIMIT) {
+        return text
     }
+    const tail = text.slice(-PRINTED_RAW_LIMIT)
+    const lineBreak = tail.indexOf('\n')
+    return lineBreak >= 0 ? tail.slice(lineBreak + 1) : tail
+}
+
+/**
+ * What the host printed before control mode, as shown in a connect error:
+ * escape sequences (CSI, OSC, the DCS introducer, other ESC sequences such as
+ * ST) and carriage returns removed, trimmed, at most the last PRINTED_LIMIT
+ * characters.
+ */
+function cleanPrinted (raw: string): string {
+    return raw
+        .replace(/\x1b\[[0-?]*[ -/]*[@-~]/gu, '')
+        .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?/gu, '')
+        .replace(/\x1bP[0-?]*[ -/]*[@-~]/gu, '')
+        .replace(/\x1b[ -/]*[0-~]?/gu, '')
+        .replace(/\r/gu, '')
+        .trim()
+        .slice(-PRINTED_LIMIT)
+        .trimStart()
 }
 
 /**

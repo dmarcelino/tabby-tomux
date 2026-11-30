@@ -17,11 +17,12 @@ import { profileTabLook, TomuxProfile } from '../profile'
 import { makeRecoveryToken } from '../recoveryToken'
 import { sessionNameError } from '../sessionName'
 import { connectionLogLine, withConnectContext } from '../connectionLog'
+import { ConnectFailure, reportConnectFailure } from '../connectFailure'
 import { SshControlTransport, sshSessionNumber } from '../sshTransport'
 import { installSftpPanelAccessor, loadTabbySsh, openSftpPanelForTab, repairSftpPanelAccessor, resolveSftpPanel, SftpPanelHandle } from '../tabbyAdapter'
 import { SftpPanelControl } from '../sftpPanelControl'
 import { SingleFlight } from '../singleFlight'
-import { TomuxConnection, TmuxVersionError } from '../tmux/connection'
+import { TomuxConnection } from '../tmux/connection'
 import { connectionKey } from '../tmux/connectionRegistry'
 import { CommandFlags, TmuxWindow } from '../tmux/controlClient'
 import { ReservationKind } from '../reservations'
@@ -285,21 +286,19 @@ export class TomuxTabComponent extends SSHTabComponent {
         }
 
         if (this.tomuxError) {
-            this.writeError(this.tomuxError)
+            this.failConnect({ stage: 'config', message: this.tomuxError })
             return
         }
         const nameError = sessionNameError(this.sessionName)
         if (nameError) {
-            this.writeError(nameError)
+            this.failConnect({ stage: 'config', message: nameError })
             return
         }
 
         try {
             this.sshSession = await this.setupOneSession(this.injector, this.profile)
         } catch (error) {
-            if (!this.disposed) {
-                this.writeError(`Could not connect: ${error}`)
-            }
+            this.failConnect({ stage: 'ssh', error })
             return
         }
         if (this.disposed) {
@@ -333,9 +332,7 @@ export class TomuxTabComponent extends SSHTabComponent {
                 : { kind: 'shared', connectionSession: acquired.conn.sessionLabel }, logContext))
         } catch (error) {
             this.tomuxLog.warn(connectionLogLine({ kind: 'failed', openedHere, error }, logContext))
-            if (!this.disposed) {
-                this.writeError(error instanceof TmuxVersionError ? error.message : `Could not start tmux: ${error}`)
-            }
+            this.failConnect({ stage: 'tmux', error })
             return
         }
         if (this.disposed) {
@@ -353,9 +350,7 @@ export class TomuxTabComponent extends SSHTabComponent {
         try {
             window = await this.bind(conn, acquired.opened)
         } catch (error) {
-            if (!this.disposed) {
-                this.writeError(`Could not attach to a tmux window: ${error}`)
-            }
+            this.failConnect({ stage: 'attach', error })
             return
         } finally {
             this.tomux.endBind(conn)
@@ -706,6 +701,15 @@ export class TomuxTabComponent extends SSHTabComponent {
         }
         // Not a user close, so onDestroyed() will not kill anything.
         setTimeout(() => this.injector.get(NgZone).run(() => this.destroy()))
+    }
+
+    /** Shows why the connect failed and, unless a retry cannot help, Tabby's reconnect offer (design D2). */
+    private failConnect (failure: ConnectFailure): void {
+        reportConnectFailure({
+            disposed: this.disposed,
+            writeError: message => this.writeError(message),
+            offerReconnection: () => this.offerReconnection(),
+        }, failure)
     }
 
     private writeError (message: string): void {

@@ -41,67 +41,102 @@ describe('TomuxConnection.open', () => {
         expect(tmux.releases).toBe(1)
     })
 
-    describe('empty tmux version reply is retried once', () => {
-        const empty = (n: number, destroyed = false): TmuxVersionNoOutputError =>
-            new TmuxVersionNoOutputError(`no output; attempt ${n}; SSH session destroyed: ${destroyed ? 'yes' : 'no'}`, destroyed)
+    describe('empty tmux version reply does not block the connection', () => {
+        const empty = (destroyed: boolean): TmuxVersionNoOutputError => new TmuxVersionNoOutputError(
+            `no output; stderr: "x"; EOF: yes; channel closed after 6 ms; SSH session destroyed: ${destroyed ? 'yes' : 'no'}`, destroyed)
 
-        it('second attempt answers: connects, and warns once with the first attempt\'s diagnostics', async () => {
-            const tmux = new FakeTmux({ versionReplies: [empty(1), 'tmux 3.5a\n'] })
+        it('empty reply on a live session: the connection opens as normal, tmux -V ran once, and the warning names the diagnostics', async () => {
+            const tmux = new FakeTmux({ versionReplies: [empty(false)] })
             const warnings: string[] = []
             const conn = await TomuxConnection.open(tmux, 'main', { warn: m => warnings.push(m) })
-            expect(conn.tmuxVersion).toBe('tmux 3.5a')
-            expect(tmux.versionReads).toBe(2)
-            expect(warnings).toEqual(['tmux -V gave no output, trying once more (no output; attempt 1; SSH session destroyed: no)'])
+            expect(conn.state).toBe('open')
+            expect(conn.initialWindows.map(w => w.id)).toEqual(['@0'])
+            expect(conn.tmuxVersion).toBeNull()
+            expect(conn.client.version).toBeNull()
+            expect(tmux.versionReads).toBe(1)
             expect(tmux.channels).toHaveLength(1)
+            expect(warnings).toEqual(['tmux -V gave no output, continuing without the tmux version ' +
+                '(no output; stderr: "x"; EOF: yes; channel closed after 6 ms; SSH session destroyed: no)'])
         })
 
-        it('second attempt fails too: shows both attempts\' diagnostics, second first, and keeps nothing open', async () => {
-            const tmux = new FakeTmux({ versionReplies: [empty(1), empty(2)] })
-            const error = await TomuxConnection.open(tmux, 'main', { warn: () => undefined }).catch(e => e)
-            expect(error).toBeInstanceOf(TmuxVersionError)
-            expect(error.message).toBe('tomux needs tmux 2.1 or newer, but the host has no usable tmux (tmux -V failed: ' +
-                'no output; attempt 2; SSH session destroyed: no (first attempt: no output; attempt 1; SSH session destroyed: no))')
-            expect(tmux.versionReads).toBe(2)
-            expect(tmux.channels).toHaveLength(0)
-            expect(tmux.releases).toBe(1)
-        })
-
-        it('second attempt fails another way (session gone): the first attempt\'s diagnostics still show', async () => {
-            const tmux = new FakeTmux({ versionReplies: [empty(1), new Error('The SSH connection is not logged in')] })
-            const error = await TomuxConnection.open(tmux, 'main', { warn: () => undefined }).catch(e => e)
-            expect(error).toBeInstanceOf(TmuxVersionError)
-            expect(error.message).toContain('tmux -V failed: The SSH connection is not logged in ' +
-                '(first attempt: no output; attempt 1; SSH session destroyed: no)')
-            expect(tmux.releases).toBe(1)
-        })
-
-        it('SSH session destroyed during the check: no second attempt, the error is shown', async () => {
-            const tmux = new FakeTmux({ versionReplies: [empty(1, true), 'tmux 3.5a\n'] })
+        it('SSH session destroyed during the check: no control channel is opened and the "no usable tmux" error names the diagnostics', async () => {
+            const tmux = new FakeTmux({ versionReplies: [empty(true), 'tmux 3.5a\n'] })
             const warnings: string[] = []
             const error = await TomuxConnection.open(tmux, 'main', { warn: m => warnings.push(m) }).catch(e => e)
             expect(error).toBeInstanceOf(TmuxVersionError)
-            expect(error.message).toContain('no usable tmux (tmux -V failed: no output; attempt 1; SSH session destroyed: yes)')
+            expect(error.message).toBe('tomux needs tmux 2.1 or newer, but the host has no usable tmux (tmux -V failed: ' +
+                'no output; stderr: "x"; EOF: yes; channel closed after 6 ms; SSH session destroyed: yes)')
             expect(tmux.versionReads).toBe(1)
             expect(warnings).toEqual([])
             expect(tmux.channels).toHaveLength(0)
+            expect(tmux.releases).toBe(1)
         })
 
-        it('fakes built from one options object each get all scripted replies', async () => {
-            const opts = { versionReplies: [empty(1), 'tmux 3.5a\n'] }
-            for (const tmux of [new FakeTmux(opts), new FakeTmux(opts)]) {
-                await TomuxConnection.open(tmux, 'main')
-                expect(tmux.versionReads).toBe(2)
-            }
-            expect(opts.versionReplies).toHaveLength(2)
-        })
-
-        it('other failures are not retried: a failed check, or output that is not from tmux', async () => {
+        it('other failures still fail the connect after one check: a failed check, or output that is not from tmux', async () => {
             const failed = new FakeTmux({ versionReplies: [new Error('tmux -V did not answer in time'), 'tmux 3.5a\n'] })
-            await expect(TomuxConnection.open(failed, 'main')).rejects.toThrow(/did not answer in time/u)
+            await expect(TomuxConnection.open(failed, 'main')).rejects.toThrow(/no usable tmux \(tmux -V failed: tmux -V did not answer in time\)/u)
             expect(failed.versionReads).toBe(1)
+            expect(failed.channels).toHaveLength(0)
             const missing = new FakeTmux({ versionReplies: ['bash: tmux: command not found', 'tmux 3.5a\n'] })
             await expect(TomuxConnection.open(missing, 'main')).rejects.toThrow(/no tmux/u)
             expect(missing.versionReads).toBe(1)
+            expect(missing.channels).toHaveLength(0)
+        })
+
+        it('fakes built from one options object each get all scripted replies', async () => {
+            const opts = { versionReplies: ['tmux 3.4\n'] }
+            for (const tmux of [new FakeTmux(opts), new FakeTmux(opts)]) {
+                const conn = await TomuxConnection.open(tmux, 'main')
+                expect(conn.tmuxVersion).toBe('tmux 3.4')
+            }
+            expect(opts.versionReplies).toHaveLength(1)
+        })
+    })
+
+    describe('control channel that ends before control mode names what the host printed', () => {
+        const emptyVersion = (): TmuxVersionNoOutputError => new TmuxVersionNoOutputError(
+            'no output; stderr: ""; EOF: yes; channel closed after 6 ms; SSH session destroyed: no', false)
+        const openError = async (printed: string): Promise<Error> => {
+            const tmux = new FakeTmux({ versionReplies: [emptyVersion()], controlChannelPrintsAndCloses: printed })
+            const error = await TomuxConnection.open(tmux, 'main', { warn: () => undefined }).catch(e => e)
+            expect(tmux.releases).toBe(1)
+            return error
+        }
+
+        it('tmux not installed: after an empty version reply, the error contains what the control channel printed', async () => {
+            const error = await openError('zsh:1: command not found: tmux\r\n')
+            expect(error.message).toBe('tmux control mode did not start (lost); the host printed: "zsh:1: command not found: tmux"')
+        })
+
+        it('channel closes silently: the error says the host printed nothing', async () => {
+            const error = await openError('')
+            expect(error.message).toBe('tmux control mode did not start (lost); the host printed nothing')
+        })
+
+        it('keeps only the last 500 characters of what the host printed', async () => {
+            const error = await openError('a'.repeat(300) + 'b'.repeat(500) + '\r\n')
+            expect(error.message).toBe(`tmux control mode did not start (lost); the host printed: "${'b'.repeat(500)}"`)
+        })
+
+        it('removes escape sequences and carriage returns from what the host printed', async () => {
+            const error = await openError('\x1b]0;user@host\x07\x1b[1;31mLast login: today\x1b[0m\r\nbanner\r\n\x1bP1000p')
+            expect(error.message).toBe('tmux control mode did not start (lost); the host printed: "Last login: today\\nbanner"')
+        })
+
+        it('starts what it shows at a line start, so no escape sequence is cut in half', async () => {
+            const line = '\x1b[38;5;196mX'.repeat(10) + '\r\n'
+            const error = await openError(line.repeat(30))
+            const shown = /the host printed: "(.*)"$/u.exec(error.message)?.[1]
+            expect(shown).toMatch(/^X{10}(?:\\nX{10})+$/u)
+        })
+
+        it('tmux exits after control mode started: the error does not claim it did not start', async () => {
+            const tmux = new FakeTmux()
+            tmux.startup = channel => {
+                channel.send('\x1bP1000p%begin 1 1 0\r\n%end 1 1 0\r\n%exit server exited unexpectedly\r\n')
+            }
+            const error = await TomuxConnection.open(tmux, 'main').catch(e => e)
+            expect(error.message).toBe('tmux control connection ended while connecting (exited: server exited unexpectedly)')
         })
     })
 
@@ -165,7 +200,7 @@ describe('TomuxConnection.open', () => {
     it('fails and cleans up when the channel closes during the handshake', async () => {
         const tmux = new FakeTmux()
         tmux.startup = channel => { channel.remoteClose() }
-        await expect(TomuxConnection.open(tmux, 'main')).rejects.toThrow(/ended while connecting \(lost\)/u)
+        await expect(TomuxConnection.open(tmux, 'main')).rejects.toThrow(/control mode did not start \(lost\); the host printed nothing/u)
         expect(tmux.releases).toBe(1)
     })
 
