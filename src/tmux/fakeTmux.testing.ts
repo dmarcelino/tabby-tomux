@@ -25,6 +25,11 @@ export interface FakeTmuxOptions {
     ping?: 'ok' | 'error' | 'silent'
     /** Whether detach-client is answered with %exit and a closed channel. */
     detachExits?: boolean
+    /**
+     * When set, the control channel prints this text ('' for nothing), then
+     * sends EOF and closes, instead of starting control mode.
+     */
+    controlChannelPrintsAndCloses?: string
     /** Extra notifications sent during start-up, before %session-changed. */
     startupNotifications?: string[]
     /** #{host}; also the #{pane_title} of a pane with no entry in `paneTitles`. */
@@ -163,6 +168,15 @@ export class FakeTmux implements ControlTransport {
     }
 
     startup (channel: FakeChannel): void {
+        const printed = this.opts.controlChannelPrintsAndCloses
+        if (printed !== undefined) {
+            if (printed) {
+                channel.send(printed)
+            }
+            channel.eof$.next()
+            channel.remoteClose()
+            return
+        }
         const notifications = this.opts.startupNotifications ?? ['%window-add @0', '%sessions-changed']
         channel.send(`${DCS_START}%begin 1700000000 1 0\r\n%end 1700000000 1 0\r\n`)
         channel.send([...notifications, '%session-changed $0 main'].map(l => l + '\r\n').join(''))
