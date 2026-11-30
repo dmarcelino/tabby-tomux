@@ -25,6 +25,7 @@ User-facing behaviour and setup are in `README.md`.
 - Planned work goes through OpenSpec (`openspec/changes/`). Tick off tasks in that change's `tasks.md` as you finish them.
 - Public repo: no secrets, tokens, hostnames, internal URLs or personal paths in code, fixtures, docs or commit messages. Machine-specific settings go in `.env.local`, which git ignores.
 - Don't bump the version or publish to npm unless asked.
+- Commit messages and PR titles you write follow Conventional Commits: `type(scope): description`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`. The scope is optional and names the area changed, e.g. `tmux`, `adapter`, `ssh`, `tabs`, `profile`, `recovery`, `openspec`, `testing`. Write the description in the imperative, lowercase, with no trailing period. Examples: `fix(tmux): retry an empty tmux -V reply once`, `docs(openspec): archive recover-failed-connect`, `docs(testing): record the macOS Tabby run`. Leave git's generated merge messages as they are.
 - Never claim more than is true.
 
 ## Done means
