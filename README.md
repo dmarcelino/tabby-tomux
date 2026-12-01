@@ -27,41 +27,59 @@ Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
 
 Optional changes on the host and in Tabby that make tomux nicer to use. The snippets are for bash; put them in `~/.bashrc` on the host. Open a new tab, or run `exec bash`, to apply them.
 
-- **Show the folder as the tab title.** An unnamed window's tab shows the title the shell sets (see **Titles** under [How it works](#how-it-works)). Make the prompt set it to the current folder:
+### Show the folder as the tab title
+
+An unnamed window's tab shows the title the shell sets (see **Titles** under [How it works](#how-it-works)). Make the prompt set it to the current folder:
+
+```bash
+case "$TERM" in
+tmux*|screen*) PS1='\[\e]2;${PWD/#"$HOME"/\~}\a\]'"$PS1" ;;
+esac
+```
+
+A window you named keeps its name, and **Disable dynamic tab title** in the tomux profile must stay off.
+
+#### Cut long folders at the start
+
+Tabby cuts a long tab title at the end, so `~/projects/some-long-client-name/backend/services/billing` shows as `~/projects/some-long-…`. To see the end of the path instead (`…ckend/services/billing`), wrap the title in invisible direction marks:
+
+```bash
+case "$TERM" in
+tmux*|screen*) PS1='\[\e]2;\342\200\217\342\200\216${PWD/#"$HOME"/\~}\342\200\216\a\]'"$PS1" ;;
+esac
+```
+
+and add this under Settings → Appearance → **Custom CSS**:
+
+```css
+tab-header .name { unicode-bidi: plaintext; text-align: left; }
+```
+
+Titles without the marks, such as Claude Code's, are still cut at the end.
+
+### Claude Code
+
+- **Working or done, in the tab title.** Inside tmux, Claude Code names the tab after its task but doesn't show whether it is working. Hide tmux from it, and the title also gets a spinner while it works and `✳` when it is done:
   ```bash
-  case "$TERM" in
-  tmux*|screen*) PS1='\[\e]2;${PWD/#"$HOME"/\~}\a\]'"$PS1" ;;
-  esac
-  ```
-  A window you named keeps its name, and **Disable dynamic tab title** in the tomux profile must stay off.
-  - **Cut long folders at the start.** Tabby cuts a long tab title at the end, so `~/projects/some-long-client-name/backend/services/billing` shows as `~/projects/some-long-…`. To see the end of the path instead (`…ckend/services/billing`), wrap the title in invisible direction marks:
-    ```bash
-    case "$TERM" in
-    tmux*|screen*) PS1='\[\e]2;\342\200\217\342\200\216${PWD/#"$HOME"/\~}\342\200\216\a\]'"$PS1" ;;
-    esac
-    ```
-    and add this under Settings → Appearance → **Custom CSS**:
-    ```css
-    tab-header .name { unicode-bidi: plaintext; text-align: left; }
-    ```
-    Titles without the marks, such as Claude Code's, are still cut at the end.
-- **Claude Code**
-  - **Working or done, in the tab title.** Inside tmux, Claude Code names the tab after its task but doesn't show whether it is working. Hide tmux from it, and the title also gets a spinner while it works and `✳` when it is done:
-    ```bash
-    if [ -n "$TMUX" ]; then
-        alias claude='env -u TMUX -u TMUX_PANE claude'
-    fi
-    ```
-    Claude Code, and the commands it runs, then don't know they are inside tmux.
-  - **Get notified when it needs you.** Claude Code's default notifications stay silent inside tmux. Add `"preferredNotifChannel": "terminal_bell"` to `~/.claude/settings.json` on the host, and set Settings → Terminal → **Terminal bell** to Audible in Tabby (the default is Off). The bell then rings for a tomux tab in the background too. Visual only flashes the tab you are looking at.
-  - **New line in the prompt:** press Ctrl+J. Tabby sends Shift+Enter as a plain Enter, so Shift+Enter submits the prompt.
-- **Use a UTF-8 locale.** Tabby sends no locale over SSH. On a host with no default locale, shells in tomux tabs run in the C locale. Then bash shows a typed `ç` as `\303\247` and `ls` lists `café.txt` as `'caf'$'\303\251''.txt'`. Set one when none is set:
-  ```bash
-  if [ -z "${LC_ALL:-}${LC_CTYPE:-}${LANG:-}" ]; then
-      export LANG=C.UTF-8
+  if [ -n "$TMUX" ]; then
+      alias claude='env -u TMUX -u TMUX_PANE claude'
   fi
   ```
-  Use `en_US.UTF-8` or another locale instead if `locale -a` lists it.
+  Claude Code, and the commands it runs, then don't know they are inside tmux.
+- **Get notified when it needs you.** Claude Code's default notifications stay silent inside tmux. Add `"preferredNotifChannel": "terminal_bell"` to `~/.claude/settings.json` on the host, and set Settings → Terminal → **Terminal bell** to Audible in Tabby (the default is Off). The bell then rings for a tomux tab in the background too. Visual only flashes the tab you are looking at.
+- **New line in the prompt:** press Ctrl+J. Tabby sends Shift+Enter as a plain Enter, so Shift+Enter submits the prompt.
+
+### Use a UTF-8 locale
+
+Tabby sends no locale over SSH. On a host with no default locale, shells in tomux tabs run in the C locale. Then bash shows a typed `ç` as `\303\247` and `ls` lists `café.txt` as `'caf'$'\303\251''.txt'`. Set one when none is set:
+
+```bash
+if [ -z "${LC_ALL:-}${LC_CTYPE:-}${LANG:-}" ]; then
+    export LANG=C.UTF-8
+fi
+```
+
+Use `en_US.UTF-8` or another locale instead if `locale -a` lists it.
 
 ## Make tomux even better
 
