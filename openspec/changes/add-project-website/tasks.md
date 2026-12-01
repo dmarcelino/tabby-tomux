@@ -15,7 +15,9 @@ Steps marked *(after confirmation)* change things outside the repo: Claude shows
 - [x] 2.2 Outside the repo: a DNS record `tabby-tomux` CNAME `dmarcelino.github.io` for `dariomarcelino.com` (the maintainer). *(after confirmation)* Enable Pages with GitHub Actions as the source and the custom domain.
 
   2026-12-01: Pages enabled with build type `workflow` and the custom domain `tabby-tomux.dariomarcelino.com` (the API reports the domain as verified for the account). The CNAME `tabby-tomux` → `dmarcelino.github.io` was then added through Porkbun's API (TTL 600), next to the matching records of the other plugin sites; Porkbun's nameserver answers it.
-- [ ] 2.3 *(after confirmation)* After the first deploy: enforce HTTPS, check the HTTP redirect, and set the repo's homepage URL to the site.
+- [x] 2.3 *(after confirmation)* After the first deploy: enforce HTTPS, check the HTTP redirect, and set the repo's homepage URL to the site.
+
+  2026-12-01: the first deploy (merge of #36) succeeded, and the repo's homepage URL is the site. GitHub had issued no certificate 20 minutes later, because the custom domain was saved before its DNS record existed. Removing the domain and adding it again (with the user's go-ahead) started the request, and the Let's Encrypt certificate was approved within a minute. HTTPS is enforced, `http://` answers 301 to `https://`, every page, GIF, `og-image.png`, `style.css`, `sitemap.xml` and `robots.txt` answers 200 over HTTPS, and an unknown path answers 404 with the site's 404 page.
 
 ## 3. Docs
 
