@@ -4,17 +4,25 @@ Steps marked *(after confirmation)* change GitHub settings: Claude shows the exa
 
 ## 1. Repository settings
 
-- [ ] 1.1 *(after confirmation)* Turn on Dependabot alerts (`PUT vulnerability-alerts`), Dependabot security updates (`PUT automated-security-fixes`) and private vulnerability reporting (`PUT private-vulnerability-reporting`). Verify:
+- [x] 1.1 *(after confirmation)* Turn on Dependabot alerts (`PUT vulnerability-alerts`), Dependabot security updates (`PUT automated-security-fixes`) and private vulnerability reporting (`PUT private-vulnerability-reporting`). Verify:
   - `GET vulnerability-alerts` returns 204;
   - `automated-security-fixes` and `private-vulnerability-reporting` report `enabled: true`.
-- [ ] 1.2 *(after confirmation)* Turn on CodeQL default setup with `state=configured`, `query_suite=default` and the languages `actions` and `javascript-typescript` (design D5). Verify:
+
+  Done 2026-12-01: `GET vulnerability-alerts` returned 204; `automated-security-fixes` reports `enabled: true, paused: false`; `private-vulnerability-reporting` reports `enabled: true`.
+- [x] 1.2 *(after confirmation)* Turn on CodeQL default setup with `state=configured`, `query_suite=default` and the languages `actions` and `javascript-typescript` (design D5). Verify:
   - `code-scanning/default-setup` reports `configured` with both languages;
   - the first CodeQL run completes.
+
+  Done 2026-12-01: `code-scanning/default-setup` reports `configured`, query suite `default`, languages `actions` and `javascript-typescript` (the API also lists `javascript` and `typescript`). The first run, "CodeQL Setup", succeeded.
 - [x] 1.3 Check that secret scanning and push protection are still on. Verify: the repo's `security_and_analysis` shows both `enabled`.
-- [ ] 1.4 *(after confirmation)* Update ruleset 27990934 (`main`) as in design D3. Verify:
+- [x] 1.4 *(after confirmation)* Update ruleset 27990934 (`main`) as in design D3. Verify:
   - `rules/branches/main` lists `deletion`, `non_fast_forward` and `required_status_checks`, with the three `Check (...)` contexts;
   - `gh api repos/dmarcelino/tabby-tomux/rulesets/27990934` shows enforcement `active` and the admin bypass.
-- [ ] 1.5 *(after confirmation)* Create the `Release tags` ruleset as in design D4. Verify: `gh api repos/dmarcelino/tabby-tomux/rulesets` lists `Release tags` with target `tag` and enforcement `active`, and its conditions include `refs/tags/v*`.
+
+  Done 2026-12-01, after `ci.yml` passed on `main` at the merge of #28: `rules/branches/main` lists `deletion`, `non_fast_forward` and `required_status_checks` with the three `Check (...)` contexts; the ruleset shows enforcement `active` and the admin bypass.
+- [x] 1.5 *(after confirmation)* Create the `Release tags` ruleset as in design D4. Verify: `gh api repos/dmarcelino/tabby-tomux/rulesets` lists `Release tags` with target `tag` and enforcement `active`, and its conditions include `refs/tags/v*`.
+
+  Done 2026-12-01: ruleset `Release tags` (id 28471410), target `tag`, enforcement `active`, include `refs/tags/v*`, rules `update` and `deletion`, admin bypass.
 
 ## 2. Repository files
 
