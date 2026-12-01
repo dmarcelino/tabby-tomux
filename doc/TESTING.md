@@ -541,6 +541,61 @@ Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its
 
 Not checked: a failure in the attach stage (no window bound) in a running Tabby, and an empty `tmux -V` with the SSH session destroyed. The unit tests cover both.
 
+## Demo GIF recording (`scripts/demo`), 2026-11-30
+
+Setup: Tabby 1.0.238 on macOS, started by `scripts/demo/record.mjs` with `TOMUX_DEV=1`, a separate data folder (`--user-data-dir` and `TABBY_CONFIG_DIRECTORY`) and the plugin built from branch `demo-gif`. `log.txt` in that folder showed `tomux plugin loaded` at both starts. The host was the demo container from `scripts/demo/host.sh`: Debian 13 with tmux 3.5a, reached at `127.0.0.1:2222`. The real Tabby config was not used: its modification time was the same before and after the first launch.
+
+Two full takes ran without errors. In each:
+- At start, Tabby opened the default tomux profile, which created session `demo` with one tab, and the host showed one client.
+- `tmux new-window -n top htop` typed in that tab opened a `top` tab running htop.
+- `tmux rename-window build` renamed the first tab to `build`.
+- A real click on `+` opened a third tab, and `tmux list-windows` in it listed `0: build`, `1: top`, `2: tmux:2`.
+- A clock loop (`while sleep 1; do date +%T; done`) was started, Tabby was quit with `HostAppService.quit()` and started again 4 s later. The three tabs came back in the same order. The clock tab showed lines from the seconds while Tabby was closed, htop was live, and `build` showed its history. The host had `0:build, 1:top, 2:tmux:2` at the end.
+
+Tab names were read from the tab headers. The other results were read from the recorded frames.
+
+## Demo GIF for remote-terminal users (`scripts/demo/record.mjs`), 2026-12-01
+
+Setup: Tabby 1.0.238 on macOS, started by `scripts/demo/record.mjs` with `TOMUX_DEV=1` and a separate data folder, plugin built from branch `demo-gif` (566 unit tests). `log.txt` in that folder showed `tomux plugin loaded` at both starts and no `warn` or `error` lines. The host was the demo container from `scripts/demo/host.sh`: Debian 13 with tmux 3.5a, host name `my-server`, reached at `127.0.0.1:2222`. Clicks, wheel scrolls and drags were DevTools mouse events. ⌘R, ⌘C and Enter were real key events (`Input.dispatchKeyEvent`).
+
+The take that made `doc/demo.gif`, and several takes before it:
+- Tabby started with only the local `laptop` tab. The tab bar's profile button opened the selector, which listed `laptop`, `my-server` (`tmux session "work"`) and `my-server (SSH login)`. Clicking `my-server` opened a tab on the host showing `demo@my-server:~$`, and the host showed one client on session `work`.
+- After `my-server` was made the default profile (through `ConfigService`, not on screen), two clicks on `+` each opened one more tab on the same session. The tabs ran `./build.sh`, `htop` and `tail -f app/logs/app.log`.
+- ⌘R on the first server tab opened Tabby's Rename tab dialog. Typing `build` and Enter renamed the tab, and the tmux window became `build`.
+- Six wheel notches up over that tab scrolled Tabby's scrollback to the top of the build output; tmux did not enter copy mode. A drag selected one line, and ⌘C showed Tabby's "Copied" toast and cleared the selection.
+- Tabby was quit with `HostAppService.quit()` and started again about 4 s later. The four tabs came back in order. The build had gone from step 64 at the quit to step 79 when read again after the restart, and its tab showed the steps printed while Tabby was closed. htop and the log tail were live. The host had `0:build, 1:tmux:1, 2:tmux:2` at the end.
+
+`make-gif.mjs --slow 1.33` turned that take into a 38.9 s GIF (29.2 s at recorded speed), 133 frames, 1.73 MB.
+
+An earlier take found that Tabby keeps inactive tabs laid out off-screen (`x` about -9585), so the script picks the terminal whose box is on screen. The build steps were read from `tmux capture-pane` on the host, tab names from the tab headers, and the rest from the recorded frames.
+
+`scripts/demo/record-tmux.mjs` (the old demo, now `doc/demo-tmux.gif`) was also run once after the helpers moved to `lib.mjs`. It finished without errors and the host had `0:build, 1:top, 2:tmux:2` at the end. `doc/demo-tmux.gif` was not re-recorded.
+
+## README tips (folder title, Claude Code, locale), 2026-12-01
+
+Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1`, a separate data folder (`scripts/demo/setup.mjs`) and the plugin built from branch `demo-gif` at 4503fc3 (566 unit tests). `log.txt` in that folder showed `tomux plugin loaded`. The host was the demo container from `scripts/demo/host.sh`: Debian 13 with tmux 3.5a, no default locale. Tabby was driven through its DevTools port. Key presses were real key events (`Input.dispatchKeyEvent`). Results were read from the tab headers, the tab's xterm.js buffer, screenshots of the tab bar, and `tmux display` on the host. The Claude Code checks ran Claude Code 2.1.333 in a throwaway local tmux 3.5a server with a clean environment (`env -i`), reading `#{pane_title}`. They check Claude Code's behaviour inside tmux, not tomux.
+
+| Check | Result |
+|---|---|
+| Session's locale | `LANG` and `LC_ALL` empty: Tabby sent none. The control client had `client_utf8` 0 |
+| `printf 'café ✓'`, pane title `título ✓` (OSC 2), window renamed `café`; then Tabby restarted (redraw from tmux) | All shown correctly in the tab and tab titles, before and after the restart. No `_` |
+| Shell in the C locale | Typed `ação` echoed as `a\303\247\303\243o`; `ls` listed `'caf'$'\303\251''.txt'` |
+| `LANG=C.UTF-8` set in `~/.bashrc` when no locale is set, new window | `ação` and `café.txt` shown as typed |
+| Prompt sets OSC 2 to the folder (`tmux*\|screen*` case) | Unnamed tab showed `~`, then `~/projects/some-long-client-name/backend/services/billing`, cut as `~/projects/some-long-…`. The named tab kept `café` |
+| Title wrapped in U+200F U+200E … U+200E, Custom CSS `tab-header .name { unicode-bidi: plaintext; text-align: left; }` | Tab showed `…ckend/services/billing`. A long OSC 2 title without the marks was still cut at the end (`Fix the login bug in the…`) |
+| `printf '\a'` in a background tomux tab, Terminal bell at its default | Default is Off. The tab's frontend `bell$` fired; nothing else happened |
+| Same, Terminal bell set to Audible | Tabby's bell player played once for the background tab |
+| Shift+Enter, Ctrl+Enter, Enter in a raw-mode reader that asks for modifyOtherKeys 2 and kitty flags 1, default tmux config | `\r \r \r` |
+| Same with `extended-keys on`, `extended-keys-format csi-u`, `terminal-features 'xterm*:extkeys'` | `\r \r \r` |
+| Same in a plain SSH tab (no tmux) | `\r \r \r`. Shift+Up gave `ESC [1;2A`, so the Shift modifier was applied: Tabby sends Shift+Enter as Enter |
+| Ctrl+J in a tomux tab with the extended-keys config and the reader asking for extended keys | `ESC [106;5u` |
+| Claude Code inside tmux, `TMUX` set, task running | Pane title `✳ Sleep 12 seconds command` throughout |
+| Same with `env -u TMUX -u TMUX_PANE claude` | `◐`/`◑ Sleep 12 seconds command` while working, `✳ …` when done |
+| Claude Code, Ctrl+J (`send-keys 0x0a`, and `C-j` with extended keys on) | A new line in the prompt |
+| Claude Code, `send-keys S-Enter` with `extended-keys on` | A new line. With extended keys off it submitted the prompt |
+
+Not checked: Claude Code's own `terminal_bell` notification end to end (the bell was rung with `printf '\a'`), tmux older than 3.5a, and zsh or fish.
+
 ## Production build (change add-npm-release-pipeline, task 1.5), 2026-12-01
 
 Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its DevTools port, with a separate data folder (`--user-data-dir` and `TABBY_CONFIG_DIRECTORY`) holding only a test profile and this branch linked in as the plugin. `dist/index.js` came from `npm run build` (production mode, no source map). The SSH host was the demo host from `scripts/demo/host.sh` (Debian, tmux 3.5a) with a throwaway session `relcheck`. The tomux profile was the default, so Tabby connected at start. Each result was checked on the host with `tmux list-windows`, `list-clients` and `capture-pane`.
