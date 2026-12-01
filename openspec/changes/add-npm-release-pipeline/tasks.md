@@ -127,9 +127,11 @@ Steps marked **[user]** need the maintainer's npm or GitHub login, 2FA, a secret
 - [x] 6.1 Run the full local gate. Verify:
   - `npm run typecheck`, `npm test`, `npm run build` and `npm run check:package` pass, with no build warnings;
   - `openspec validate add-npm-release-pipeline --strict` passes.
-- [ ] 6.2 *(after confirmation)* Commit with a Conventional Commits message (for example `build: add the npm release pipeline`), push the branch and open the PR. Verify:
+- [x] 6.2 *(after confirmation)* Commit with a Conventional Commits message (for example `build: add the npm release pipeline`), push the branch and open the PR. Verify:
   - `gh pr checks` shows `Check (ubuntu-latest)`, `Check (macos-latest)` and `Check (windows-latest)` passing;
   - `gh run list --workflow release.yml` is empty.
+
+  Done 2026-12-01: PR #28. The first Windows run failed in `npm ci` on `tabby-ssh`'s `postinstall`, so both workflows now use `npm ci --ignore-scripts`; after that all three checks passed. `gh run list --workflow release.yml` returns 404 because the workflow is not on `main` yet, so it has never run.
 
   If a test fails only on Windows or macOS, follow design.md, Risks.
 - [ ] 6.3 **[user]** Review and merge the PR. Verify: `git switch main && git pull --ff-only` shows the merge, and `ci.yml` passed on `main`.
