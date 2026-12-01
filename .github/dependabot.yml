@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-only
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Provided by Tabby at runtime (externals in webpack.config.mjs); must match the Tabby release we target
+      - dependency-name: "@angular/*"
+      # Provided by Tabby at runtime; must match the Tabby release we target
+      - dependency-name: "@ng-bootstrap/*"
+      # Provided by Tabby at runtime; must match the Tabby release we target
+      - dependency-name: "rxjs"
+      # Tabby's own packages; upgraded by hand together with the Tabby release we target
+      - dependency-name: "tabby-*"
+      # Angular's build toolchain; its major must match Angular 15, and @angular/* doesn't match it
+      - dependency-name: "@ngtools/webpack"
+      # Angular 15 needs TypeScript >=4.8.2 <5.0, so only 4.9 patches come through
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Stay on Node 20 typings
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Tests emulate Tabby's terminal; the major follows tabby-terminal's @xterm/xterm (^6)
+      - dependency-name: "@xterm/headless"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # Checked by npm run typecheck and npm run build; nothing here ships in dist/index.js
+      build-tooling:
+        patterns:
+          - "webpack*"
+          - "*-loader"
+          - "sass"
+          - "typescript"
+          - "@types/node"
+      # Checked by npm test
+      test-tooling:
+        patterns:
+          - "vitest"
+          - "@xterm/headless"
