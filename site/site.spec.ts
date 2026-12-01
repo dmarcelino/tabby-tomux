@@ -134,7 +134,9 @@ describe('project website', () => {
         for (const page of ALL) {
             const nav = /<nav class="site-nav"[^>]*>([\s\S]*?)<\/nav>/.exec(read(page.file))![1]
             expect(nav).toContain('href="/"')
-            const menu = /<details class="nav-menu">([\s\S]*?)<\/details>/.exec(nav)?.[1]
+            const menus = all(nav, /<details class="nav-menu"([^>]*)>([\s\S]*?)<\/details>/g)
+            expect(menus.map(([, attrs]) => attrs), `${page.file}: one menu open at a time`).toEqual([' name="site-menu"', ' name="site-menu"'])
+            const menu = menus.map(([, , body]) => body).find(body => />Compare<\/summary>/.test(body))
             expect(menu, `${page.file}: Compare menu`).toBeTruthy()
             expect(menu).toMatch(/<summary(?: class="current")?>Compare<\/summary>/)
             for (const target of [compare, ...COMPARISONS]) {
@@ -143,6 +145,19 @@ describe('project website', () => {
             const current = all(nav, /<a href="([^"]+)" aria-current="page">/g).map(([, href]) => href)
             expect(current).toEqual(page === notFound ? [] : [page.path])
             expect(menu!.includes('<summary class="current">')).toBe(page !== home && page !== notFound)
+        }
+    })
+
+    test('the header has a Tabby Plugins menu linking to the other plugins’ sites', () => {
+        for (const page of ALL) {
+            const nav = /<nav class="site-nav"[^>]*>([\s\S]*?)<\/nav>/.exec(read(page.file))![1]
+            const menu = all(nav, /<details class="nav-menu"[^>]*>([\s\S]*?)<\/details>/g)
+                .map(([, body]) => body).find(body => /<summary>Tabby Plugins<\/summary>/.test(body))
+            expect(menu, `${page.file}: Tabby Plugins menu`).toBeTruthy()
+            expect(all(menu!, /<a href="([^"]+)">([^<]+)<\/a>/g).map(([, href, label]) => [label, href])).toEqual([
+                ['tabby-drop-n-paste', 'https://tabby-drop-n-paste.dariomarcelino.com/'],
+                ['tabby-bell-indicator', 'https://tabby-bell-indicator.dariomarcelino.com/'],
+            ])
         }
     })
 
@@ -175,7 +190,8 @@ describe('project website', () => {
             'tomux does not install tmux',
             'tomux: tmux session over SSH',
             'Session names cannot contain . or :',
-            'Search for tomux',
+            'Search for tabby-tomux.',
+            'Tabby lists it as tomux, without the tabby- prefix.',
             'Lose the connection or quit Tabby, and everything keeps running on the server.',
             'alias claude=\'env -u TMUX -u TMUX_PANE claude\'',
             '"preferredNotifChannel": "terminal_bell"',
