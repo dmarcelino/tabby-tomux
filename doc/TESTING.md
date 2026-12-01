@@ -553,3 +553,28 @@ Two full takes ran without errors. In each:
 - A clock loop (`while sleep 1; do date +%T; done`) was started, Tabby was quit with `HostAppService.quit()` and started again 4 s later. The three tabs came back in the same order. The clock tab showed lines from the seconds while Tabby was closed, htop was live, and `build` showed its history. The host had `0:build, 1:top, 2:tmux:2` at the end.
 
 Tab names were read from the tab headers. The other results were read from the recorded frames.
+
+## README tips (folder title, Claude Code, locale), 2026-12-01
+
+Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1`, a separate data folder (`scripts/demo/setup.mjs`) and the plugin built from branch `demo-gif` at 4503fc3 (566 unit tests). `log.txt` in that folder showed `tomux plugin loaded`. The host was the demo container from `scripts/demo/host.sh`: Debian 13 with tmux 3.5a, no default locale. Tabby was driven through its DevTools port. Key presses were real key events (`Input.dispatchKeyEvent`). Results were read from the tab headers, the tab's xterm.js buffer, screenshots of the tab bar, and `tmux display` on the host. The Claude Code checks ran Claude Code 2.1.333 in a throwaway local tmux 3.5a server with a clean environment (`env -i`), reading `#{pane_title}`. They check Claude Code's behaviour inside tmux, not tomux.
+
+| Check | Result |
+|---|---|
+| Session's locale | `LANG` and `LC_ALL` empty: Tabby sent none. The control client had `client_utf8` 0 |
+| `printf 'café ✓'`, pane title `título ✓` (OSC 2), window renamed `café`; then Tabby restarted (redraw from tmux) | All shown correctly in the tab and tab titles, before and after the restart. No `_` |
+| Shell in the C locale | Typed `ação` echoed as `a\303\247\303\243o`; `ls` listed `'caf'$'\303\251''.txt'` |
+| `LANG=C.UTF-8` set in `~/.bashrc` when no locale is set, new window | `ação` and `café.txt` shown as typed |
+| Prompt sets OSC 2 to the folder (`tmux*\|screen*` case) | Unnamed tab showed `~`, then `~/projects/some-long-client-name/backend/services/billing`, cut as `~/projects/some-long-…`. The named tab kept `café` |
+| Title wrapped in U+200F U+200E … U+200E, Custom CSS `tab-header .name { unicode-bidi: plaintext; text-align: left; }` | Tab showed `…ckend/services/billing`. A long OSC 2 title without the marks was still cut at the end (`Fix the login bug in the…`) |
+| `printf '\a'` in a background tomux tab, Terminal bell at its default | Default is Off. The tab's frontend `bell$` fired; nothing else happened |
+| Same, Terminal bell set to Audible | Tabby's bell player played once for the background tab |
+| Shift+Enter, Ctrl+Enter, Enter in a raw-mode reader that asks for modifyOtherKeys 2 and kitty flags 1, default tmux config | `\r \r \r` |
+| Same with `extended-keys on`, `extended-keys-format csi-u`, `terminal-features 'xterm*:extkeys'` | `\r \r \r` |
+| Same in a plain SSH tab (no tmux) | `\r \r \r`. Shift+Up gave `ESC [1;2A`, so the Shift modifier was applied: Tabby sends Shift+Enter as Enter |
+| Ctrl+J in a tomux tab with the extended-keys config and the reader asking for extended keys | `ESC [106;5u` |
+| Claude Code inside tmux, `TMUX` set, task running | Pane title `✳ Sleep 12 seconds command` throughout |
+| Same with `env -u TMUX -u TMUX_PANE claude` | `◐`/`◑ Sleep 12 seconds command` while working, `✳ …` when done |
+| Claude Code, Ctrl+J (`send-keys 0x0a`, and `C-j` with extended keys on) | A new line in the prompt |
+| Claude Code, `send-keys S-Enter` with `extended-keys on` | A new line. With extended keys off it submitted the prompt |
+
+Not checked: Claude Code's own `terminal_bell` notification end to end (the bell was rung with `printf '\a'`), tmux older than 3.5a, and zsh or fish.
