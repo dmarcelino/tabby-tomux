@@ -42,7 +42,7 @@
         "tabby-terminal": "*"
     },
     "devDependencies": {
-        "@angular/common": "^15.2.10",
+        "@angular/common": "^20.3.34",
         "@angular/compiler": "^15.2.10",
         "@angular/compiler-cli": "^15.2.10",
         "@angular/core": "^15.2.10",
