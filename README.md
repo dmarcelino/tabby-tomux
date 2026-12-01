@@ -63,6 +63,13 @@ Optional changes on the host and in Tabby that make tomux nicer to use. The snip
   ```
   Use `en_US.UTF-8` or another locale instead if `locale -a` lists it.
 
+## Make tomux even better
+
+Two Tabby plugins to enhance your tomux experience. Install them from Settings → Plugins.
+
+- **[tabby-drop-n-paste](https://github.com/dmarcelino/tabby-drop-n-paste)**: paste or drag screenshots, files and folders into a tomux tab. They are uploaded to the host over the tab's SSH connection, and their paths are typed at the cursor, for example into Claude Code.
+- **[tabby-bell-indicator](https://github.com/dmarcelino/tabby-bell-indicator)**: shows a bell icon on a tab that rang the bell, so you can see which tab needs you, for example Claude Code waiting in a background tab.
+
 ## How it works
 
 - **One tab per tmux window, one pane per tab.** Each tomux tab shows one window of the tmux session. If a window has several tmux panes, the tab shows the active pane and the others keep running.
