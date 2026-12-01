@@ -540,3 +540,21 @@ Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its
 | tomux profile with session name `bad.name` (task 4.4) | `tmux does not allow "." in session names.` and no "Press any key to reconnect" (`reconnectOffered` false). Two key presses changed nothing, and no command reached the host |
 
 Not checked: a failure in the attach stage (no window bound) in a running Tabby, and an empty `tmux -V` with the SSH session destroyed. The unit tests cover both.
+
+## Production build (change add-npm-release-pipeline, task 1.5), 2026-12-01
+
+Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its DevTools port, with a separate data folder (`--user-data-dir` and `TABBY_CONFIG_DIRECTORY`) holding only a test profile and this branch linked in as the plugin. `dist/index.js` came from `npm run build` (production mode, no source map). The SSH host was the demo host from `scripts/demo/host.sh` (Debian, tmux 3.5a) with a throwaway session `relcheck`. The tomux profile was the default, so Tabby connected at start. Each result was checked on the host with `tmux list-windows`, `list-clients` and `capture-pane`.
+
+| Check | Result |
+|---|---|
+| `log.txt` | `tomux plugin loaded v0.1.0` at both starts, no `warn` or `error` lines |
+| `window.__tomuxDev` | Present, with `injector`, `tomux` and `TomuxTabComponent` |
+| Typing | `echo rel-$((6*7))` typed into the tab printed `rel-42` in the tmux pane |
+| Window created in tmux, then both windows renamed | A second tab opened; the tabs showed `one` and `two`. One client |
+| Quit Tabby (`HostAppService.quit()`) | Both windows kept, 0 clients |
+| Restart | Both tabs restored as `one` and `two`, 2 windows, 1 client. Typing in the restored tab reached tmux |
+| User close of tab `two` (`AppService.closeTab(tab, true)` inside `NgZone.run`) | Only window `two` killed (logged as "the user closed its tab"), tab removed, `one` kept |
+
+Seen during the run, not caused by this change: in four of six runs, the restored tab that was not selected showed ` | one` in its header until it was selected once. It matches Tabby's split-tab title (`SplitTabComponent.updateTitle` joins the titles with ` | `) built while the tab has no focused pane. A development build of the same code showed it too. Closing a tab from a DevTools script outside `NgZone.run` killed the window and removed the tab from `AppService.tabs`, but the header stayed on screen, because Angular change detection did not run.
+
+Not checked here: the production build on Windows or Linux, and the package installed from npm (task 7.8).
