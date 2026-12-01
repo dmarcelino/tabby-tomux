@@ -1,0 +1,60 @@
+<h1>VS Code + tmux-integrated vs Tabby + tomux</h1>
+
+<p class="lede"><a href="https://github.com/pcassidy75/tmux-integrated">tmux-integrated</a> and <a href="/">tomux</a> do the same job in different apps. Both run tmux in control mode on the server and show each tmux window as a terminal tab, so your programs keep running when you disconnect. tmux-integrated puts those tabs in VS Code’s terminal panel, next to your editor. tomux puts them in Tabby, a terminal app. tomux started from tmux-integrated’s code.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/compare/">All comparisons</a>
+</div>
+
+<div class="answer">
+<p><strong>Short answer:</strong> if you edit code on the server in VS Code (or Cursor, or VSCodium), tmux-integrated keeps your terminals beside the editor. If your work happens in terminals, or you want server tabs without opening an editor and its server, use Tabby + tomux.</p>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"></th><th scope="col">VS Code + tmux-integrated</th><th scope="col">Tabby + tomux</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">What it is</th><td>A VS Code extension</td><td>A Tabby plugin</td></tr>
+    <tr><th scope="row">tmux windows become</th><td>VS Code terminal tabs</td><td>Tabby tabs</td></tr>
+    <tr><th scope="row">Reaching the server</th><td>VS Code’s Remote - SSH (or WSL), which installs VS Code Server on the server</td><td>A Tabby SSH profile; nothing installed but tmux</td></tr>
+    <tr><th scope="row">Which tmux session</th><td>One per workspace folder</td><td>The one named in the tomux profile (default <code>main</code>)</td></tr>
+    <tr><th scope="row">Coming back</th><td>When VS Code opens the workspace, it connects to its session, and the windows reappear as tabs</td><td>When Tabby starts, the tabs come back on their windows, with their history</td></tr>
+    <tr><th scope="row">Needs on the server</th><td>tmux 2.1+</td><td>tmux 2.1+</td></tr>
+    <tr><th scope="row">Available for</th><td>VS Code Marketplace and Open VSX (Cursor, VSCodium)</td><td>Tabby’s plugin list (npm)</td></tr>
+    <tr><th scope="row">Licence</th><td>GPL-3.0</td><td>GPL-3.0</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">tmux-integrated facts from its <a href="https://github.com/pcassidy75/tmux-integrated">README</a>; Remote - SSH from <a href="https://code.visualstudio.com/docs/remote/ssh">VS Code’s documentation</a>.</p>
+
+<h2 id="vscode">Choose VS Code + tmux-integrated if</h2>
+
+<ul>
+  <li>You write code on the server and want its terminals in the same window as the editor.</li>
+  <li>You already use Remote - SSH, or WSL.</li>
+  <li>You want a tmux session per project folder, picked by the workspace you open.</li>
+</ul>
+
+<h2 id="tomux">Choose Tabby + tomux if</h2>
+
+<ul>
+  <li>Your work is mostly in terminals: shells, logs, builds, Claude Code or other agents.</li>
+  <li>You don’t want VS Code Server on every machine you log into.</li>
+  <li>You want server tabs next to local ones in a terminal app, with Tabby’s SSH profiles, jump hosts, SFTP panel and port forwarding.</li>
+</ul>
+
+<h2 id="credit">Where tomux comes from</h2>
+
+<p>tomux includes code ported from tmux-integrated: its tmux control mode client, the encoding of typed input and the handling of window titles. The <a href="https://github.com/dmarcelino/tabby-tomux/blob/main/NOTICE">NOTICE file</a> lists the ported files. Because both use plain tmux on the server, a session is never locked to one app: you can attach to it from any terminal with <code>tmux attach</code>.</p>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<p><a class="button" href="/#install">Install tomux</a></p>

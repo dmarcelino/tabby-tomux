@@ -1,0 +1,56 @@
+<h1>Wave Terminal durable sessions vs Tabby + tomux</h1>
+
+<p class="lede">Both keep your shells on a server running when the connection drops, your computer sleeps or you quit the app. <a href="https://www.waveterm.dev/">Wave</a> does it with <a href="https://docs.waveterm.dev/durable-sessions">durable sessions</a>, which you turn on in its settings: Wave starts a small job manager of its own on the server. <a href="/">tomux</a> does it with tmux, and shows each tmux window as a Tabby tab.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/compare/">All comparisons</a>
+</div>
+
+<div class="answer">
+<p><strong>Short answer:</strong> if you want an all-in-one workspace, with terminals, an editor, file previews, a web view and AI side by side, Wave is built for that. If you want a terminal whose server tabs feel local, and sessions you can also reach from any SSH client with tmux, use Tabby + tomux.</p>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"></th><th scope="col">Wave durable sessions</th><th scope="col">Tabby + tomux</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Runs on</th><td>macOS, Linux, Windows</td><td>Windows, macOS, Linux</td></tr>
+    <tr><th scope="row">What keeps shells running</th><td>Wave’s job manager: a small process per session on the server</td><td>tmux on the server</td></tr>
+    <tr><th scope="row">For SSH connections</th><td>Off by default; turned on with <code>term:durable</code></td><td>Always: that is what a tomux profile is</td></tr>
+    <tr><th scope="row">Survives</th><td>Network changes, sleep, quitting Wave</td><td>Network drops, sleep, quitting or a crash of Tabby</td></tr>
+    <tr><th scope="row">Server reboot</th><td>The session is lost</td><td>The session is lost</td></tr>
+    <tr><th scope="row">Shown as</th><td>Terminal blocks, arranged in Wave’s tabs</td><td>One Tabby tab per tmux window</td></tr>
+    <tr><th scope="row">Reach the session from elsewhere</th><td>Not described on the durable sessions page</td><td>From any SSH client, with <code>tmux attach</code></td></tr>
+    <tr><th scope="row">Licence</th><td>Apache-2.0</td><td>GPL-3.0 (Tabby: MIT)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">Wave facts from its <a href="https://docs.waveterm.dev/durable-sessions">durable sessions documentation</a> (Wave 0.14) and its <a href="https://github.com/wavetermdev/waveterm">README</a>.</p>
+
+<h2 id="wave">Choose Wave if</h2>
+
+<ul>
+  <li>You want terminals, a file editor, file previews, a web view and an AI assistant in one window.</li>
+  <li>You don’t want tmux on your servers.</li>
+</ul>
+
+<h2 id="tomux">Choose Tabby + tomux if</h2>
+
+<ul>
+  <li>You want a terminal first, with server tabs that behave like local ones.</li>
+  <li>tmux is already on your servers, or you’d rather rely on it than on another program running there.</li>
+  <li>You want to pick up the same session from another computer or your phone, with any SSH client and <code>tmux attach</code>.</li>
+  <li>You use Tabby’s SSH profiles, jump hosts, SFTP panel or port forwarding.</li>
+</ul>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<p><a class="button" href="/#install">Install tomux</a></p>

@@ -1,0 +1,61 @@
+<h1>iTerm2 tmux integration vs Tabby + tomux</h1>
+
+<p class="lede">Both show the windows of a tmux session on a server as native tabs, using tmux control mode, and in both the session keeps running when the connection drops. <a href="https://iterm2.com/faq.html">iTerm2 is for macOS only</a>, and you start the integration yourself with <code>ssh</code> and <code>tmux -CC</code>. <a href="/">Tabby with the tomux plugin</a> runs on Windows, macOS and Linux, and you open a server like any other profile.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/compare/">All comparisons</a>
+</div>
+
+<div class="answer">
+<p><strong>Short answer:</strong> on a Mac, iTerm2’s integration is mature and shows tmux panes as split panes. If you are on Windows or Linux, or move between computers, tomux gives you the same tmux-windows-as-tabs workflow in Tabby, and connects for you.</p>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"></th><th scope="col">iTerm2 tmux integration</th><th scope="col">Tabby + tomux</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Runs on</th><td>macOS</td><td>Windows, macOS, Linux</td></tr>
+    <tr><th scope="row">Starting it</th><td>Connect with <code>ssh</code>, then run <code>tmux -CC</code> or <code>tmux -CC attach</code></td><td>Pick the tomux profile; it connects and creates or reopens the session</td></tr>
+    <tr><th scope="row">tmux windows become</th><td>iTerm2 tabs or windows</td><td>Tabby tabs, next to your other tabs</td></tr>
+    <tr><th scope="row">tmux panes</th><td>Split panes</td><td>The tab shows the active pane</td></tr>
+    <tr><th scope="row">Connection lost or app quit</th><td>tmux keeps running; run <code>tmux -CC attach</code> to get the windows back</td><td>tmux keeps running; a key press or the Reconnect button brings a tab back, and the tabs reopen when Tabby starts</td></tr>
+    <tr><th scope="row">Window size</th><td>Windows are never larger than the smallest attached client</td><td>All tabs of a session share one size: the focused tab’s</td></tr>
+    <tr><th scope="row">SSH</th><td>Your own <code>ssh</code> and its configuration</td><td>Tabby’s SSH profile: logins, keys, jump hosts, SFTP panel and port forwarding</td></tr>
+    <tr><th scope="row">Price</th><td>Free, GPL v2</td><td>Free, GPL-3.0 (Tabby: free, MIT)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">iTerm2 facts from its <a href="https://iterm2.com/documentation-tmux-integration.html">tmux integration documentation</a> and <a href="https://iterm2.com/">home page</a>.</p>
+
+<h2 id="iterm2">Choose iTerm2 if</h2>
+
+<ul>
+  <li>You work only on a Mac.</li>
+  <li>You use tmux panes and want to see them side by side as split panes.</li>
+  <li>You like starting tmux yourself, for example from an SSH alias.</li>
+</ul>
+
+<h2 id="tomux">Choose Tabby + tomux if</h2>
+
+<ul>
+  <li>You are on Windows or Linux, or switch between a Mac and a PC, and want the same workflow on each.</li>
+  <li>You want to pick a server from Tabby’s profile list instead of typing <code>ssh</code> and <code>tmux -CC</code>.</li>
+  <li>You want the tabs back by themselves when Tabby starts, each on its own tmux window, with its history.</li>
+  <li>You use Tabby’s SSH features: saved logins, jump hosts, the SFTP panel, port forwarding.</li>
+</ul>
+
+<h2 id="familiar">What will feel familiar</h2>
+
+<p>If you know iTerm2’s integration, tomux works the way you expect. A window you create in tmux opens as a tab; closing a tab closes its window; renaming one renames the other. tmux keeps running on the server, so you can still attach to the same session from any other terminal with <code>tmux attach</code>. See <a href="/#tmux">Already use tmux?</a></p>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<p><a class="button" href="/#install">Install tomux</a></p>

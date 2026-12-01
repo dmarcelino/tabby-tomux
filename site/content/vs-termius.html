@@ -1,0 +1,58 @@
+<h1>Termius vs Tabby + tomux: reconnecting, or terminals that keep running</h1>
+
+<p class="lede"><a href="https://termius.com/">Termius</a> <a href="https://termius.com/blog/stay-connected-with-auto-reconnect">reconnects an SSH tab automatically</a> when the connection drops, and keeps the earlier output in the tab. Its documentation doesn’t say whether the programs you started keep running on the server meanwhile. <a href="/">tomux</a> runs tmux on the server for you, so they do, and each tmux window is a Tabby tab that comes back after a disconnect or a restart.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/compare/">All comparisons</a>
+</div>
+
+<div class="answer">
+<p><strong>Short answer:</strong> Termius shines across devices: the same hosts on your laptop, phone and tablet, synced in its paid plans. For long-running work on a server that must survive a dropped connection or a restart, use Tabby + tomux, or run tmux yourself. The two also work together: attach to your tomux session from Termius on your phone.</p>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"></th><th scope="col">Termius</th><th scope="col">Tabby + tomux</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Runs on</th><td>macOS, Windows, Linux, iOS, Android</td><td>Windows, macOS, Linux</td></tr>
+    <tr><th scope="row">Connection drops</th><td>Reconnects automatically and keeps the earlier output</td><td>The terminal keeps running in tmux; a key press or Reconnect brings the tab back</td></tr>
+    <tr><th scope="row">Programs keep running</th><td>Not stated; Mosh keeps sessions through interruptions, with <code>mosh-server</code> on the host</td><td>Yes, in tmux</td></tr>
+    <tr><th scope="row">After quitting the app</th><td>Not stated for tabs; a saved workspace reopens in its saved state</td><td>The tabs come back on their terminals, with their history</td></tr>
+    <tr><th scope="row">Several terminals at once</th><td>Split view, up to 16 terminals in a workspace</td><td>Tabs; no split panes</td></tr>
+    <tr><th scope="row">Hosts on all your devices</th><td>Synced vault in paid plans</td><td>Not built in</td></tr>
+    <tr><th scope="row">Price and source</th><td>Free Starter plan; paid plans; commercial</td><td>Free and open source (GPL-3.0; Tabby: MIT)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">Termius facts from its <a href="https://termius.com/blog/stay-connected-with-auto-reconnect">auto-reconnect announcement</a>, <a href="https://termius.com/pricing">pricing page</a> and documentation on <a href="https://docs.termius.com/terminal/workspaces">workspaces</a> and <a href="https://docs.termius.com/organize-and-connect-to-hosts/connecting-to-a-server">connecting to a server</a>.</p>
+
+<h2 id="termius">Choose Termius if</h2>
+
+<ul>
+  <li>You connect from your phone or tablet as well as your computer.</li>
+  <li>You want your hosts, keys and snippets synced across devices, or shared with a team.</li>
+</ul>
+
+<h2 id="tomux">Choose Tabby + tomux if</h2>
+
+<ul>
+  <li>You run long jobs, builds or agents such as Claude Code on a server and need them to keep going while you are away.</li>
+  <li>You want the server’s tabs back as they were after a restart, without setting anything up on the server but tmux.</li>
+  <li>You want free, open-source tools.</li>
+</ul>
+
+<h2 id="together">Using both</h2>
+
+<p>A tomux session is an ordinary tmux session on the server. From Termius, or any other SSH app, log in and run <code>tmux attach -t main</code> (or your session’s name) to see the same terminals. Windows you open there appear as tabs in tomux the next time you look.</p>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<p><a class="button" href="/#install">Install tomux</a></p>
