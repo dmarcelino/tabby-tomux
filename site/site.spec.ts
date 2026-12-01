@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The project website (site/, built by `npm run site`): one test per requirement of the
 // project-website spec that can be checked on the built files. Layout at phone width and in
-// dark mode is checked by hand (see openspec/changes/add-project-website/tasks.md).
+// dark mode is checked by hand (see openspec/changes/archive/2026-12-01-add-project-website/tasks.md).
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

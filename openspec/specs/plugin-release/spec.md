@@ -10,7 +10,7 @@ The published npm package SHALL be public, SHALL be named `tabby-tomux`, and SHA
 
 #### Scenario: Plugin appears in Tabby's plugin list
 - **WHEN** a version of the package has been published and npm's search index includes it
-- **THEN** searching for "tomux" in Tabby's plugin manager (Settings → Plugins) lists `tomux` with that version, and installing it loads the plugin after a restart
+- **THEN** searching for `tabby-tomux` in Tabby's plugin manager (Settings → Plugins) lists it as `tomux` with that version, and installing it loads the plugin after a restart
 
 ### Requirement: Published package contents
 Each published package SHALL contain exactly `package.json`, `README.md`, `LICENSE`, `NOTICE` and the built plugin bundle (`dist/index.js`). It SHALL NOT contain source files, tests, source maps, type declarations, or Tabby, Angular or RxJS code.
