@@ -26,6 +26,12 @@ Steps marked *(after confirmation)* change things outside the repo: Claude shows
 
 - [x] 4.1 Open the built site in a browser at desktop and 360px width, light and dark: layout, navigation and the Compare menu, links, GIFs, no sideways scroll. Record what was checked here.
 
+## 5. Follow-ups after the first deploy
+
+- [x] 5.1 Install steps, in the README and on the site: search for `tabby-tomux`; Tabby lists it as `tomux`, without the `tabby-` prefix (as tabby-drop-n-paste's site says). `doc/RELEASING.md`'s after-release check searches the same way. The site spec checks both sentences against the README.
+- [x] 5.2 Add a Tabby Plugins menu to the header, linking to tabby-drop-n-paste's and tabby-bell-indicator's sites. Both menus share `name="site-menu"`, so supporting browsers keep only one open. On screens up to 30rem wide, an open menu drops below the whole nav, as wide as the nav, because a menu under its label ran off the screen at 320px. The site spec checks both menus on every page.
+
 ## Manual check notes
 
 - 2026-12-01, task 4.1: built with `npm run site`, served with `python3 -m http.server`, and screenshotted in headless Chrome: the landing page, `/compare/` and the iTerm2 page at 1280px in light mode, `/compare/` at 1280px in dark mode, and the landing page, `/compare/`, the iTerm2 and Termius pages at 360px (in a 360px iframe, because headless Chrome won't make a window that narrow). The Compare menu was checked open (rendered with `open` set) at 1280px in light mode and at 360px in dark mode: it fits the screen and marks the current page. The `/compare/` table scrolls sideways inside its box at 360px; the page itself doesn't. Measured in a 360px iframe with the Compare menu open: every page's `scrollWidth` is 360, and the open menu spans 21–273px. External links: every one answered 200, except npmjs.com, which answers 403 to scripted requests. Not checked: a real phone, keyboard-only navigation, a screen reader.
+- 2026-12-01, task 5.2: built with `npm run site`, served with `python3 -m http.server`, and measured in headless Chrome: every page at 320, 360, 414, 768 and 1280px, with each menu open in turn (100 cases). In every case the page's `scrollWidth` equals the width and the open menu's box lies within the screen. Before the phone rule, a right-aligned Tabby Plugins menu started at −27px at 320px. Screenshots: the Tabby Plugins menu open at 1280px in light mode and 320px in dark mode, and the Compare menu open at 320px in light mode.
