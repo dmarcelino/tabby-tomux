@@ -134,13 +134,19 @@ Steps marked **[user]** need the maintainer's npm or GitHub login, 2FA, a secret
   Done 2026-12-01: PR #28. The first Windows run failed in `npm ci` on `tabby-ssh`'s `postinstall`, so both workflows now use `npm ci --ignore-scripts`; after that all three checks passed. `gh run list --workflow release.yml` returns 404 because the workflow is not on `main` yet, so it has never run.
 
   If a test fails only on Windows or macOS, follow design.md, Risks.
-- [ ] 6.3 **[user]** Review and merge the PR. Verify: `git switch main && git pull --ff-only` shows the merge, and `ci.yml` passed on `main`.
+- [x] 6.3 **[user]** Review and merge the PR. Verify: `git switch main && git pull --ff-only` shows the merge, and `ci.yml` passed on `main`.
+
+  Done 2026-12-01: #28 merged; `ci.yml` passed on `main` at its merge commit.
 
 ## 7. First release, 0.1.0
 
-- [ ] 7.1 Check the precondition: the `Release tags` ruleset from `add-repo-security` is active. Verify: `gh api repos/dmarcelino/tabby-tomux/rulesets` lists it with target `tag` and enforcement `active`.
-- [ ] 7.2 **[user]** Confirm that npm 2FA is on (npmjs.com → Account → Two-Factor Authentication). Verify: the user confirms.
-- [ ] 7.3 *(after confirmation)* Create the `npm` environment, limited to `v*` tags, with no reviewers:
+- [x] 7.1 Check the precondition: the `Release tags` ruleset from `add-repo-security` is active. Verify: `gh api repos/dmarcelino/tabby-tomux/rulesets` lists it with target `tag` and enforcement `active`.
+
+  Done 2026-12-01: `Release tags` (id 28471410) listed with target `tag` and enforcement `active`.
+- [x] 7.2 **[user]** Confirm that npm 2FA is on (npmjs.com → Account → Two-Factor Authentication). Verify: the user confirms.
+
+  Done 2026-12-01: the user confirmed.
+- [x] 7.3 *(after confirmation)* Create the `npm` environment, limited to `v*` tags, with no reviewers:
   ```sh
   gh api -X PUT repos/dmarcelino/tabby-tomux/environments/npm \
     -F 'deployment_branch_policy[protected_branches]=false' \
@@ -149,31 +155,43 @@ Steps marked **[user]** need the maintainer's npm or GitHub login, 2FA, a secret
     -f name='v*' -f type=tag
   ```
   Verify: `.../environments/npm/deployment-branch-policies` lists one policy, `v*` of type `tag`.
-- [ ] 7.4 **[user]** Create the bootstrap token and store it:
+
+  Done 2026-12-01: the policy list shows one entry, `v*` of type `tag`.
+- [x] 7.4 **[user]** Create the bootstrap token and store it:
   1. On npmjs.com, create a granular token named `tabby-tomux 0.1.0 bootstrap` with the shortest expiry.
   2. Turn on Bypass 2FA; choose Read and write on all packages and no organization access.
   3. In Claude Code, type `! gh secret set NPM_TOKEN --env npm` and paste the token at the prompt, never into the chat.
 
   Before this, check npm's current guidance if January 2027 has passed (design.md, Risks). Verify: `gh secret list --env npm` lists `NPM_TOKEN`.
-- [ ] 7.5 *(after confirmation)* Tag the merge commit and push the tag: `git switch main && git pull --ff-only`, check that `git log -1` is the PR's merge, then `git tag v0.1.0 && git push origin v0.1.0`. Watch the Release run. Verify:
+
+  Done 2026-12-01: `gh secret list --env npm` listed `NPM_TOKEN`. January 2027 had not passed.
+- [x] 7.5 *(after confirmation)* Tag the merge commit and push the tag: `git switch main && git pull --ff-only`, check that `git log -1` is the PR's merge, then `git tag v0.1.0 && git push origin v0.1.0`. Watch the Release run. Verify:
   - `verify`, `publish` and `github-release` pass;
   - `npm view tabby-tomux version` prints `0.1.0`;
   - `gh release view v0.1.0` shows generated notes.
 
   If a job fails, follow `doc/RELEASING.md` "When something fails" and report before retrying.
-- [ ] 7.6 As soon as `publish` has passed:
+
+  Done 2026-12-01: tagged `ca8ae84` (the merge of #29, which came after #28) as `v0.1.0`. `verify`, `publish` and `github-release` passed. npm first showed a placeholder version `0.0.0-stage` ("Temporary package placeholder for staged publishing") while it processed the upload; about two minutes later `npm view tabby-tomux version` printed `0.1.0`. `gh release view v0.1.0` shows generated notes.
+- [x] 7.6 As soon as `publish` has passed:
   - *(after confirmation)* run `gh secret delete NPM_TOKEN --env npm`;
   - **[user]** revoke the token on npmjs.com.
 
   Verify: `gh secret list --env npm` lists nothing, and the user confirms that the token is gone.
-- [ ] 7.7 Check provenance: `npm view tabby-tomux@0.1.0 dist.attestations` is not empty and points to `dmarcelino/tabby-tomux`, `.github/workflows/release.yml` and the tagged commit. Verify by its output.
-- [ ] 7.8 **[user]** Install from Tabby:
+
+  Done 2026-12-01: the secret was deleted a couple of minutes after `publish` passed (a watch loop matched the wrong job name, so it was not immediate); `gh secret list --env npm` lists nothing. The user confirmed the token is revoked.
+- [x] 7.7 Check provenance: `npm view tabby-tomux@0.1.0 dist.attestations` is not empty and points to `dmarcelino/tabby-tomux`, `.github/workflows/release.yml` and the tagged commit. Verify by its output.
+
+  Done 2026-12-01: the provenance statement names `https://github.com/dmarcelino/tabby-tomux`, `.github/workflows/release.yml` at `refs/tags/v0.1.0` and commit `ca8ae845d9aee948e9c2441232578b1a891d4f30`.
+- [x] 7.8 **[user]** Install from Tabby:
   1. Remove the linked development copy from `plugins/node_modules/tabby-tomux` (removing the link leaves the repo alone) and quit Tabby.
   2. Start Tabby, go to Settings → Plugins, search `tomux`, Install, and restart.
   3. Open the tomux profile; check that `log.txt` has `tomux plugin loaded v0.1.0` and that a tab works.
   4. Report the date, OS, Tabby version and how long it took until the plugin was listed.
 
   Verify: Claude records exactly what was reported in `doc/TESTING.md`, claiming nothing that wasn't checked, and opens a PR for it *(after confirmation)*.
+
+  Done 2026-12-01: the user reported a successful install from Tabby's plugin manager on Windows 11 with Tabby 1.0.239; recorded in `doc/TESTING.md`. The time until the plugin was listed was not reported.
 
 ## Workflow follow-up
 

@@ -50,7 +50,10 @@ Steps marked *(after confirmation)* change GitHub settings: Claude shows the exa
   - CodeQL runs on the PR.
 
   Done 2026-12-01: PR #29. `gh pr checks 29 --required` lists the three `Check (...)` jobs, all passing, and CodeQL ran on the PR (`Analyze (actions)`, `Analyze (javascript-typescript)`), passing.
-- [ ] 3.3 After merge, check Insights → Dependency graph → Dependabot. Verify: both ecosystems are listed without config errors, and the Security tab shows the policy from `SECURITY.md`.
+- [x] 3.3 After merge, check Insights → Dependency graph → Dependabot. Verify: both ecosystems are listed without config errors, and the Security tab shows the policy from `SECURITY.md`.
+
+  Done 2026-12-01, checked through the API rather than the web UI: the first scheduled Dependabot runs for `npm_and_yarn` and `github_actions` both succeeded, and opened grouped PRs #32 (build-tooling) and #33 (test-tooling). GraphQL reports `isSecurityPolicyEnabled: true` with the policy at the Security tab's `security/policy` page.
+  Found on the way: security updates were turned on (task 1.1) before `dependabot.yml` reached `main`, so a security run without the ignore list opened #30 (`@angular/common` 15 → 20). It was closed with `@dependabot ignore this dependency`.
 
 ## Workflow follow-up
 

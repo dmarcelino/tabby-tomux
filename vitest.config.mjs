@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 import { readFileSync } from 'fs'
 import { defineConfig } from 'vitest/config'
 
