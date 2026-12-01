@@ -1,0 +1,62 @@
+<h1>Windows Terminal vs Tabby + tomux for remote work</h1>
+
+<p class="lede">In Windows Terminal, every tab on a server is its own <code>ssh</code> session: you open the tab, connect, and work. When the connection drops or you close the window, the shell on the server normally ends with it, and so do the programs you started in it. <a href="/">Tabby with the tomux plugin</a> opens the server’s terminals as tabs that keep running on the server, and come back after a disconnect or a restart.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/compare/">All comparisons</a>
+</div>
+
+<div class="answer">
+<p><strong>Short answer:</strong> for local shells, PowerShell and WSL, Windows Terminal is hard to beat. If you spend your day on a remote machine and want its tabs to survive closing the laptop, use Tabby + tomux for that work. Tabby opens local shells too.</p>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"></th><th scope="col">Windows Terminal</th><th scope="col">Tabby + tomux</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Runs on</th><td>Windows</td><td>Windows, macOS, Linux</td></tr>
+    <tr><th scope="row">Opening a server tab</th><td>A profile whose command line runs <code>ssh</code>, or type <code>ssh</code> in a tab</td><td>Pick the tomux profile; with it as the default, <code>+</code> opens another tab on the server</td></tr>
+    <tr><th scope="row">Each new server tab</th><td>Runs its own <code>ssh</code></td><td>Opens a new terminal on the server over the host’s shared connection</td></tr>
+    <tr><th scope="row">Connection drops</th><td>The session in the tab ends</td><td>Everything keeps running; a key press or the Reconnect button brings the tab back to the same terminal</td></tr>
+    <tr><th scope="row">After a restart</th><td>Can restore the tab layout and each pane’s profile, <a href="https://learn.microsoft.com/windows/terminal/customize-settings/startup">without their contents</a></td><td>The tabs come back on the same terminals, with their history</td></tr>
+    <tr><th scope="row">tmux control mode</th><td><a href="https://github.com/microsoft/terminal/issues/3656">Requested since 2019</a>, not available</td><td>What tomux uses, out of sight</td></tr>
+    <tr><th scope="row">Split panes</th><td><a href="https://learn.microsoft.com/windows/terminal/panes">Yes</a></td><td>No</td></tr>
+    <tr><th scope="row">Files and ports</th><td>Command-line tools such as <code>scp</code> and <code>ssh -L</code></td><td>Tabby’s SFTP panel, opening in the shell’s folder, and port forwarding dialog</td></tr>
+    <tr><th scope="row">Needs on the server</th><td>An SSH server</td><td>An SSH server and tmux 2.1+</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="windows-terminal">Choose Windows Terminal if</h2>
+
+<ul>
+  <li>Most of your work is local: PowerShell, Command Prompt, WSL.</li>
+  <li>You connect to servers now and then, and don’t mind starting over when a connection drops.</li>
+  <li>You want split panes, or the terminal that ships with Windows.</li>
+</ul>
+
+<h2 id="tomux">Choose Tabby + tomux if</h2>
+
+<ul>
+  <li>Your work lives on a remote machine: a dev box, a cloud VM, a build server.</li>
+  <li>You run long jobs or agents such as Claude Code there, and want them still running when you open the laptop again.</li>
+  <li>You want to open five tabs on a server without five logins, and find them all there after a restart.</li>
+  <li>You also work on a Mac or Linux and want the same setup there.</li>
+</ul>
+
+<h2 id="how">How tomux does it</h2>
+
+<p>tomux connects through a Tabby SSH profile and starts tmux on the server, where your terminals live. Each tmux window is shown as a Tabby tab. When the connection goes away, tmux keeps everything running; when Tabby connects again, each tab reattaches to its terminal. You don’t need to know tmux, but if you do, it is all still there: see <a href="/#tmux">Already use tmux?</a></p>
+
+<p>You don’t have to choose one or the other for everything. You can keep Windows Terminal for local shells and use Tabby for servers.</p>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<p><a class="button" href="/#install">Install tomux</a></p>

@@ -1,0 +1,54 @@
+<h1>Terminals on a server that survive disconnects: the options compared</h1>
+
+<p class="lede">Many terminals can open a shell on a server. Fewer keep it running when the connection drops, and fewer still show the server’s terminals as tabs that come back by themselves. Here is how <a href="/">Tabby + tomux</a> compares with the tools people use for this, and when each one is the better choice.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/">What tomux does</a>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare compare-wide">
+  <thead>
+    <tr>
+      <th scope="col">Tool</th>
+      <th scope="col">Runs on</th>
+      <th scope="col">Needs on the server</th>
+      <th scope="col">Shells keep running after a disconnect</th>
+      <th scope="col">How server terminals are shown</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Tabby + tomux</th><td>Windows, macOS, Linux</td><td>tmux 2.1+</td><td>Yes, in tmux</td><td>One Tabby tab per tmux window; tabs come back by themselves</td></tr>
+    <tr><th scope="row"><a href="/windows-terminal-vs-tabby-tomux/">Windows Terminal</a></th><td>Windows</td><td>An SSH server</td><td>No, unless you start tmux or screen yourself</td><td>Each tab runs its own <code>ssh</code></td></tr>
+    <tr><th scope="row"><a href="/iterm2-tmux-integration-vs-tabby-tomux/">iTerm2 tmux integration</a></th><td>macOS</td><td>tmux</td><td>Yes, in tmux</td><td>iTerm2 tabs or windows, after you run <code>tmux -CC</code></td></tr>
+    <tr><th scope="row"><a href="/wezterm-vs-tabby-tomux/">WezTerm</a></th><td>Windows, macOS, Linux, FreeBSD, NetBSD</td><td>WezTerm, for SSH multiplexing</td><td>They run in WezTerm’s multiplexer on the server</td><td>WezTerm tabs and panes</td></tr>
+    <tr><th scope="row"><a href="/vscode-tmux-integrated-vs-tabby-tomux/">VS Code + tmux-integrated</a></th><td>Windows, macOS, Linux</td><td>tmux 2.1+, plus VS Code Server with Remote - SSH</td><td>Yes, in tmux</td><td>One VS Code terminal tab per tmux window</td></tr>
+    <tr><th scope="row"><a href="/tabby-tmux-vs-tabby-tomux/">tabby-tmux</a></th><td>Where Tabby runs</td><td>tmux 3.1+</td><td>Yes, in tmux</td><td>The whole session in one Tabby tab, with a window bar and splits</td></tr>
+    <tr><th scope="row"><a href="/wave-terminal-vs-tabby-tomux/">Wave Terminal</a></th><td>macOS, Linux, Windows</td><td>Wave’s job manager, which Wave starts</td><td>Yes, when durable sessions are turned on</td><td>Terminal blocks in Wave’s tabs</td></tr>
+    <tr><th scope="row"><a href="/termius-vs-tabby-tomux/">Termius</a></th><td>macOS, Windows, Linux, iOS, Android</td><td>An SSH server (<code>mosh-server</code> for Mosh)</td><td>Not stated; it reconnects automatically</td><td>Tabs, and a split view</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">Facts about other tools come from their documentation, linked on each comparison page, as read in December 2026. Where tomux falls short: it has no split panes, and most of the others do.</p>
+
+<h2 id="pages">Comparisons</h2>
+
+<ul class="compare-list">
+  <li><a href="/windows-terminal-vs-tabby-tomux/">Windows Terminal vs Tabby + tomux</a><br>Every server tab is a separate <code>ssh</code> you open yourself, and it ends when the connection drops.</li>
+  <li><a href="/iterm2-tmux-integration-vs-tabby-tomux/">iTerm2 tmux integration vs Tabby + tomux</a><br>The same idea, tmux windows as native tabs. iTerm2 is macOS only and has splits; tomux runs where Tabby does and connects for you.</li>
+  <li><a href="/wezterm-vs-tabby-tomux/">WezTerm vs Tabby + tomux</a><br>WezTerm’s SSH multiplexing needs WezTerm on the server; tomux needs only tmux.</li>
+  <li><a href="/vscode-tmux-integrated-vs-tabby-tomux/">VS Code + tmux-integrated vs Tabby + tomux</a><br>The same approach, in an editor’s terminal panel or in a terminal app.</li>
+  <li><a href="/tabby-tmux-vs-tabby-tomux/">tabby-tmux vs tomux</a><br>Two Tabby plugins: one Tabby tab per session with its own window bar, or one Tabby tab per tmux window.</li>
+  <li><a href="/wave-terminal-vs-tabby-tomux/">Wave Terminal vs Tabby + tomux</a><br>Durable sessions with Wave’s own job manager, or tmux.</li>
+  <li><a href="/termius-vs-tabby-tomux/">Termius vs Tabby + tomux</a><br>Reconnecting a dropped tab, or keeping its terminal running on the server.</li>
+</ul>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>

@@ -1,0 +1,59 @@
+<h1>WezTerm vs Tabby + tomux for persistent remote terminals</h1>
+
+<p class="lede">WezTerm can show a server’s terminals as tabs and panes through its own multiplexer, which it starts on the server. For that, <a href="https://wezterm.org/multiplexing.html">WezTerm has to be installed on the server too</a>. <a href="/">Tabby with the tomux plugin</a> needs only tmux on the server, and shows each tmux window as a Tabby tab that survives disconnects and restarts.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/compare/">All comparisons</a>
+</div>
+
+<div class="answer">
+<p><strong>Short answer:</strong> if you like configuring your terminal in code, want split panes and can install WezTerm on your servers, WezTerm’s multiplexing is a strong choice. If you’d rather not install anything but tmux on the server, and want a terminal you set up from a settings screen, use Tabby + tomux.</p>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"></th><th scope="col">WezTerm (SSH domains)</th><th scope="col">Tabby + tomux</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Runs on</th><td>Linux, macOS, Windows 10, FreeBSD, NetBSD</td><td>Windows, macOS, Linux</td></tr>
+    <tr><th scope="row">Needs on the server</th><td>A compatible version of WezTerm, for multiplexing</td><td>tmux 2.1+</td></tr>
+    <tr><th scope="row">What keeps terminals running</th><td>WezTerm’s multiplexer daemon on the server</td><td>tmux on the server</td></tr>
+    <tr><th scope="row">Without the server part</th><td>Plain SSH tabs, lost when the connection drops</td><td>Tabby’s plain SSH tabs, likewise</td></tr>
+    <tr><th scope="row">Split panes</th><td>Yes</td><td>No</td></tr>
+    <tr><th scope="row">Configuration</th><td>A Lua file, <code>.wezterm.lua</code></td><td>Tabby’s settings screen; plugins installed from Settings → Plugins</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">WezTerm facts from its <a href="https://wezterm.org/multiplexing.html">multiplexing</a>, <a href="https://wezterm.org/config/lua/SshDomain.html">SshDomain</a>, <a href="https://wezterm.org/features.html">features</a> and <a href="https://wezterm.org/config/files.html">configuration</a> pages.</p>
+
+<h2 id="wezterm">Choose WezTerm if</h2>
+
+<ul>
+  <li>You want split panes and configuration you can keep in a dotfiles repository.</li>
+  <li>You can install a compatible version of WezTerm on the servers you use.</li>
+  <li>You need FreeBSD or NetBSD on the desktop.</li>
+</ul>
+
+<h2 id="tomux">Choose Tabby + tomux if</h2>
+
+<ul>
+  <li>You work on servers where you can’t or don’t want to install a terminal program, but tmux is there or easy to add.</li>
+  <li>You want to set things up in a settings screen: SSH profiles, jump hosts, colours, hotkeys.</li>
+  <li>You want Tabby’s SFTP panel and port forwarding on the same connection.</li>
+  <li>You want to reach the same session from any other SSH client, for example from your phone, with <code>tmux attach</code>.</li>
+</ul>
+
+<h2 id="how">How tomux does it</h2>
+
+<p>tomux connects through a Tabby SSH profile and runs tmux on the server in control mode. Each tmux window becomes a Tabby tab. When the connection drops or Tabby quits, tmux keeps the terminals running, and the tabs come back with their history when Tabby connects again. See <a href="/#what-it-does">what tomux does</a>.</p>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<p><a class="button" href="/#install">Install tomux</a></p>

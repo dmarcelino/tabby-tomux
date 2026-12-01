@@ -1,0 +1,128 @@
+<h1>Work on a remote machine like it’s your own computer</h1>
+
+<p class="lede"><strong>tomux</strong> is a free plugin for the <a href="https://tabby.sh/">Tabby</a> terminal. Pick a server, and its terminals open as ordinary Tabby tabs that you rename, scroll and copy from as usual. Lose the connection or quit Tabby, and everything keeps running on the server. The tabs come back where you left them.</p>
+
+<div class="actions">
+  <a class="button" href="#install">Install it in Tabby</a>
+  <a href="/compare/">How it compares with other terminals</a>
+</div>
+
+<figure class="demo">
+  <img src="/demo.gif" width="960" height="600"
+       alt="A server is picked from Tabby’s profile list, and a build, htop and a log run in three server tabs next to a local one. A tab is renamed, scrolled and copied from. Tabby quits and starts again, and the tabs come back with the build still running">
+  <figcaption>Open tabs on a server, use them like local ones, quit Tabby, and come back to the same tabs.</figcaption>
+</figure>
+
+<h2 id="what-it-does">Your server, local tabs</h2>
+
+<ul>
+  <li><strong>Server terminals are Tabby tabs.</strong> They sit next to your local tabs. Rename, reorder, scroll, select and copy as usual, and use Tabby’s tab hotkeys. Make tomux your default profile and <code>+</code> opens another tab on the same server.</li>
+  <li><strong>Nothing stops when you disconnect.</strong> Close the laptop, change networks, quit Tabby or let it crash: builds, logs, editors and agents keep running on the server.</li>
+  <li><strong>The tabs come back.</strong> When Tabby starts again, each tab reopens on the same terminal, with its history. Terminals opened on the server in the meantime appear as extra tabs.</li>
+  <li><strong>Tabby’s SSH, as it is.</strong> tomux connects through your Tabby SSH profile: its login, keys, jump hosts and host-key checks. The tabs of a host share one connection.</li>
+  <li><strong>SFTP and ports in the toolbar.</strong> Like an SSH tab, a tomux tab has Tabby’s toolbar. SFTP opens in the folder the tab’s shell is in, and port forwards apply to the host’s connection.</li>
+  <li><strong>Only tmux on the server.</strong> tomux runs tmux there, out of sight. You don’t need to know tmux, and nothing else is installed.</li>
+</ul>
+
+<h3 id="closing">Closing and restoring</h3>
+
+<div class="table-scroll">
+<table>
+  <thead><tr><th scope="col">You do</th><th scope="col">The terminal on the server</th></tr></thead>
+  <tbody>
+    <tr><td>Close a tomux tab</td><td>Closed</td></tr>
+    <tr><td>Exit the shell in the tab</td><td>Gone; the tab closes</td></tr>
+    <tr><td>Close or quit Tabby, Tabby crashes, the network drops</td><td>Keeps running</td></tr>
+    <tr><td>Restart the tab</td><td>Keeps running; the restarted tab shows it again</td></tr>
+    <tr><td>Duplicate a tab, or split it</td><td>A new terminal is opened</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Tabby restores the tabs of its main window. Terminals whose tabs were in another Tabby window keep running, and open as extra tabs the next time their session connects.</p>
+
+<h2 id="install">Install</h2>
+
+<ol>
+  <li>In Tabby, open <strong>Settings → Plugins</strong>.</li>
+  <li>Search for <code>tomux</code> and click <strong>Install</strong>.</li>
+  <li>Restart Tabby.</li>
+</ol>
+
+<p>Tabby lists plugins from npm’s search index, so a new release can take a while to appear there. To run tomux from source instead, see <a href="https://github.com/dmarcelino/tabby-tomux#loading-the-plugin-into-tabby-from-source">Loading the plugin into Tabby from source</a>.</p>
+
+<h3 id="setup">Set up a server</h3>
+
+<ol>
+  <li>In Tabby, open <strong>Settings → Profiles &amp; connections → New profile</strong>, and choose the template <strong>tomux: tmux session over SSH</strong>.</li>
+  <li>Pick the SSH profile for the host and a session name (default <code>main</code>). Session names cannot contain <code>.</code> or <code>:</code>.</li>
+  <li>Optional: choose this profile under <strong>Default profile for new tabs</strong>. Then <code>+</code> and the new-tab hotkey open another tab on a server: the server of the tomux tab you are in, or this profile’s server when you are in another kind of tab.</li>
+</ol>
+
+<h3 id="requirements">What you need</h3>
+
+<ul>
+  <li>Tabby 1.0.238 or newer. Tabby runs on Windows, macOS and Linux.</li>
+  <li>A Tabby SSH profile for the host.</li>
+  <li>tmux 2.1 or newer on the host (3.x recommended). tomux does not install tmux.</li>
+</ul>
+
+<h2 id="claude-code">Claude Code on a server</h2>
+
+<p>Run Claude Code, Codex or any long task on a remote machine in a tomux tab, close the laptop, and find it where you left it. A few settings make it feel local; the <a href="https://github.com/dmarcelino/tabby-tomux#claude-code">README</a> has the details.</p>
+
+<ul>
+  <li><strong>Working or done, in the tab title.</strong> Inside tmux, Claude Code names the tab after its task but doesn’t show whether it is working. Hide tmux from it, and the title also gets a spinner while it works and <code>✳</code> when it is done. On the host, in <code>~/.bashrc</code>:
+<pre><code>if [ -n "$TMUX" ]; then
+    alias claude='env -u TMUX -u TMUX_PANE claude'
+fi</code></pre>
+  </li>
+  <li><strong>Get told when it needs you.</strong> Add <code>"preferredNotifChannel": "terminal_bell"</code> to <code>~/.claude/settings.json</code> on the host, and set <strong>Settings → Terminal → Terminal bell</strong> to Audible in Tabby. The bell then rings for a tomux tab in the background too, and <a href="#plugins">tabby-bell-indicator</a> shows which tab rang.</li>
+  <li><strong>Paste screenshots and files.</strong> With <a href="#plugins">tabby-drop-n-paste</a>, paste or drag a screenshot into the tab: it is uploaded to the host and its path typed into Claude Code.</li>
+  <li><strong>New line in the prompt:</strong> press <code>Ctrl+J</code>. Tabby sends <code>Shift+Enter</code> as a plain Enter.</li>
+</ul>
+
+<h2 id="tmux">Already use tmux?</h2>
+
+<p>tomux works with the tmux you know. It runs tmux in control mode (<code>tmux -CC</code>), the way <a href="/iterm2-tmux-integration-vs-tabby-tomux/">iTerm2’s tmux integration</a> does, and shows each tmux window as a tab. A window you create in tmux, on this computer or another, opens as a tab. Renaming a window renames its tab, and the other way round. After Tabby restarts, the tabs come back with their history.</p>
+
+<figure class="demo">
+  <img src="/demo-tmux.gif" width="960" height="600" loading="lazy"
+       alt="tmux windows open as Tabby tabs, follow renames made in tmux, and come back with their history after Tabby quits and restarts">
+  <figcaption>tmux windows as Tabby tabs: created, renamed and restored.</figcaption>
+</figure>
+
+<p>Each tab shows one tmux window. If a window has several panes, the tab shows the active pane and the others keep running. tomux remembers your tab order in each window’s <code>@tomux-order</code> option. More in <a href="https://github.com/dmarcelino/tabby-tomux#how-it-works">How it works</a>.</p>
+
+<h2 id="plugins">Make tomux even better</h2>
+
+<p>Two more Tabby plugins by the same author. Install them from <strong>Settings → Plugins</strong>.</p>
+
+<ul>
+  <li><strong><a href="https://tabby-drop-n-paste.dariomarcelino.com/">tabby-drop-n-paste</a></strong>: paste or drag screenshots, files and folders into a tomux tab. They are uploaded to the host over the tab’s SSH connection, and their paths are typed at the cursor, for example into Claude Code.</li>
+  <li><strong><a href="https://tabby-bell-indicator.dariomarcelino.com/">tabby-bell-indicator</a></strong>: shows a bell icon on a tab that rang the bell, so you can see which tab needs you, for example Claude Code waiting in a background tab.</li>
+</ul>
+
+<h2 id="limitations">Limitations</h2>
+
+<ul>
+  <li>No split panes: a tab shows one tmux window, and tmux panes are not shown as Tabby splits.</li>
+  <li>All tabs of one session share one size: the size of the focused tab.</li>
+  <li>Opening the same session in two Tabby windows shows its terminals in both.</li>
+  <li>When a tab is drawn again from tmux (after a restart, on Reconnect, or when the window’s active pane changes), some terminal settings a running program turned on, such as bracketed paste, are missing until the program sets them again.</li>
+</ul>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<h2 id="docs">More</h2>
+
+<ul>
+  <li><a href="https://github.com/dmarcelino/tabby-tomux#tips">Tips</a>: the folder as the tab title, Claude Code, and a UTF-8 locale on the host.</li>
+  <li><a href="https://github.com/dmarcelino/tabby-tomux#how-it-works">How it works</a>: titles, tab order, colours, the toolbar and restoring.</li>
+  <li><a href="/compare/">Compare</a> tomux with Windows Terminal, iTerm2, WezTerm, VS Code, tabby-tmux, Wave and Termius.</li>
+  <li><a href="https://github.com/dmarcelino/tabby-tomux/issues">Report a bug or suggest an idea</a> on GitHub.</li>
+</ul>

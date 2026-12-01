@@ -5,6 +5,7 @@ chat-export.md
 # Build output and dependencies
 node_modules/
 dist/
+_site/
 typings/
 
 # Local tool caches

@@ -172,6 +172,8 @@ Then run the `npm trust github …` command again.
 - `gh release view v<version>` shows the GitHub Release with generated notes.
 - In Tabby, Settings → Plugins, search `tomux`. Check that the new version is listed, install or update it, and restart Tabby. If a development copy is linked into Tabby's `plugins/node_modules/tabby-tomux`, remove that link first: both use the same folder. Open the tomux profile and check that `log.txt` in Tabby's data folder (see the README) has a `tomux plugin loaded v<version>` line and that a tab works. The listing depends on npm's search index and can take a while.
 
+- The website, `https://tabby-tomux.dariomarcelino.com/`, still matches the README: requirements, install steps and limitations. If the release changed what tomux can do (for example, split panes), update the home page and the comparison tables in `site/` through a pull request; `pages.yml` deploys the site when it is merged. At least every six months, also check the facts about other tools on the comparison pages against the documentation they link to, and update the month in the note under the table on `/compare/`.
+
 Record the result in [`TESTING.md`](TESTING.md):
 - date;
 - Tabby version;

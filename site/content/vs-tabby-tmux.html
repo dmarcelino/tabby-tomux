@@ -1,0 +1,61 @@
+<h1>tabby-tmux vs tomux: two tmux plugins for Tabby</h1>
+
+<p class="lede">Both plugins use tmux control mode to show a tmux session in <a href="https://tabby.sh/">Tabby</a>, and in both the session keeps running when you disconnect. <a href="https://github.com/ruanimal/tabby-tmux">tabby-tmux</a> turns one Tabby tab into the whole session: you switch tmux windows from a bar at the bottom of that tab, and tmux panes are shown as splits. <a href="/">tomux</a> opens each tmux window as its own Tabby tab, so Tabby’s tab bar, hotkeys and tab menu work on them, next to your local tabs.</p>
+
+<div class="actions">
+  <a class="button" href="/#install">Install tomux</a>
+  <a href="/compare/">All comparisons</a>
+</div>
+
+<div class="answer">
+<p><strong>Short answer:</strong> if you think in tmux, with panes and a window list, tabby-tmux brings that into one Tabby tab. If you want a server’s terminals to be ordinary Tabby tabs that you don’t have to think of as tmux at all, use tomux.</p>
+</div>
+
+<h2 id="at-a-glance">At a glance</h2>
+
+<div class="table-scroll">
+<table class="compare">
+  <thead><tr><th scope="col"></th><th scope="col">tabby-tmux</th><th scope="col">tomux</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">A tmux session is shown as</th><td>One Tabby tab</td><td>One Tabby tab per tmux window</td></tr>
+    <tr><th scope="row">Switching tmux windows</th><td>Its own window bar at the bottom of the tab, and its own hotkeys</td><td>Tabby’s tab bar and tab hotkeys</td></tr>
+    <tr><th scope="row">tmux panes</th><td>Shown as splits, following tmux’s layout</td><td>The tab shows the active pane</td></tr>
+    <tr><th scope="row">Starting it</th><td>Right-click any terminal tab → Enter Tmux Mode</td><td>Pick a tomux profile: an SSH profile and a session name</td></tr>
+    <tr><th scope="row">Where tmux runs</th><td>Where the tab’s terminal runs: your computer, or the host of an SSH tab</td><td>On the host of a Tabby SSH profile</td></tr>
+    <tr><th scope="row">After Tabby restarts</th><td>The session survives; its README says to reconnect with <code>tmux -CC attach</code></td><td>The tabs come back on their windows, with their history</td></tr>
+    <tr><th scope="row">tmux version</th><td>3.1 or newer</td><td>2.1 or newer (3.x recommended)</td></tr>
+    <tr><th scope="row">Licence</th><td>MIT</td><td>GPL-3.0</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">tabby-tmux facts from its <a href="https://github.com/ruanimal/tabby-tmux">README</a> and its <a href="https://github.com/ruanimal/tabby-tmux/blob/master/doc/DESIGN_NATIVE_TAB_DECISION.md">design note</a> on why it shows a session in one tab.</p>
+
+<h2 id="tabby-tmux">Choose tabby-tmux if</h2>
+
+<ul>
+  <li>You use tmux panes and want to see them side by side.</li>
+  <li>You like tmux’s own model: one view per session, with a list of its windows.</li>
+  <li>You want to turn an existing tab into tmux mode, including a local one.</li>
+</ul>
+
+<h2 id="tomux">Choose tomux if</h2>
+
+<ul>
+  <li>You want a server’s terminals to behave like any other Tabby tab: renamed, reordered, closed and restored the same way.</li>
+  <li>You want to open the server from Tabby’s profile list, and get another tab on it with <code>+</code>.</li>
+  <li>You want the tabs back by themselves after Tabby restarts.</li>
+  <li>You don’t know tmux, and don’t want to.</li>
+</ul>
+
+<h2 id="why">Why two plugins?</h2>
+
+<p>They make opposite choices on purpose. tabby-tmux’s author tried giving each tmux window its own Tabby tab and chose a single tab per session instead, so that tmux stays the one place where the layout is decided. tomux makes each tmux window a Tabby tab, because its goal is that a remote terminal feels like a local one. tomux’s build setup was modelled on tabby-tmux’s; see the <a href="https://github.com/dmarcelino/tabby-tomux/blob/main/NOTICE">NOTICE file</a>.</p>
+
+<h2 id="faq">Questions</h2>
+
+<div class="faq">
+{{faq}}
+</div>
+
+<p><a class="button" href="/#install">Install tomux</a></p>

@@ -4,6 +4,8 @@ Work on a remote machine like it's your own computer. tomux is a [Tabby](https:/
 
 Under the hood, tomux runs tmux in control mode (`tmux -CC`) on the server and shows each tmux window as a native Tabby tab, the way iTerm2's tmux integration works. You don't need to know tmux to use it.
 
+Website: [tabby-tomux.dariomarcelino.com](https://tabby-tomux.dariomarcelino.com/), including [how tomux compares](https://tabby-tomux.dariomarcelino.com/compare/) with Windows Terminal, iTerm2, WezTerm and others.
+
 ![tomux demo: a server is picked from Tabby's profile list, a build, htop and a log run in server tabs, a tab is renamed, scrolled and copied from, and after Tabby quits and restarts the tabs come back with the build still running](doc/demo.gif)
 
 Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
