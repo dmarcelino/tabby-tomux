@@ -15,7 +15,9 @@ ENV LANG=en_US.UTF-8
 COPY sshd_config /etc/ssh/sshd_config.d/demo.conf
 COPY bashrc /home/demo/.bashrc
 COPY tmux.conf /home/demo/.tmux.conf
-RUN chown demo:demo /home/demo/.bashrc /home/demo/.tmux.conf
+COPY app/build.sh /home/demo/app/build.sh
+COPY entrypoint.sh /usr/local/bin/demo-entrypoint
+RUN chown -R demo:demo /home/demo/.bashrc /home/demo/.tmux.conf /home/demo/app
 
 EXPOSE 22
-CMD ["/usr/sbin/sshd", "-D", "-e"]
+CMD ["/usr/local/bin/demo-entrypoint"]

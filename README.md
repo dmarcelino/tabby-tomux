@@ -1,8 +1,10 @@
 # tomux
 
-A [Tabby](https://github.com/Eugeny/tabby) plugin that uses tmux control mode (`tmux -CC`) so that each tmux window on a remote host is a native Tabby tab, the way iTerm2's tmux integration works.
+Work on a remote machine like it's your own computer. tomux is a [Tabby](https://github.com/Eugeny/tabby) plugin: pick a server, and its terminals open as ordinary Tabby tabs that you rename, scroll and copy from as usual. Lose the connection or quit Tabby, and everything keeps running on the server. The tabs come back where you left them.
 
-![tomux demo: tmux windows open as Tabby tabs, follow renames, and come back with their history after Tabby quits and restarts](doc/demo.gif)
+Under the hood, tomux runs tmux in control mode (`tmux -CC`) on the server and shows each tmux window as a native Tabby tab, the way iTerm2's tmux integration works. You don't need to know tmux to use it.
+
+![tomux demo: a server is picked from Tabby's profile list, a build, htop and a log run in server tabs, a tab is renamed, scrolled and copied from, and after Tabby quits and restarts the tabs come back with the build still running](doc/demo.gif)
 
 Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
 
@@ -170,13 +172,19 @@ Use a host you can SSH into that has tmux 3.x, with a Tabby SSH profile for it. 
 - **Local Network permission.** Until Tabby is allowed under System Settings → Privacy & Security → Local Network, its connections to LAN addresses fail with "No route to host". This includes its proxy commands. As a stopgap, forward a local port with `ssh -N -L 127.0.0.1:2222:localhost:22 <host>` and point the profile at `127.0.0.1:2222`.
 - **Agent login failure without an agent.** With a private key set and no SSH agent running, Tabby 1.0.238 first tries agent login with the key's `.pub`. That attempt fails with `Key(AgentFailure)`, and every later login attempt on the connection then fails with "Inconsistent". Setting the profile's authentication method to "Public key" avoids it.
 
-### Demo GIF
+### Demo GIFs
 
-`doc/demo.gif` is recorded by a script against a throwaway Docker host. See [scripts/demo/README.md](scripts/demo/README.md) to record it again.
+`doc/demo.gif` and `doc/demo-tmux.gif` are recorded by scripts against a throwaway Docker host. See [scripts/demo/README.md](scripts/demo/README.md) to record them again.
 
 ### Private settings
 
 Keep anything specific to your machine or network, such as a test host's address, in `.env.local`. Git ignores that file. Never put it in committed files.
+
+## Already use tmux?
+
+tomux works with the tmux you know: a window you create in tmux opens as a tab, renaming it renames the tab, and the tabs come back with their history after Tabby restarts.
+
+![tomux for tmux users: tmux windows open as Tabby tabs, follow renames, and come back with their history after Tabby quits and restarts](doc/demo-tmux.gif)
 
 ## License
 

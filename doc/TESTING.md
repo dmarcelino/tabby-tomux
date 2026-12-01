@@ -554,6 +554,23 @@ Two full takes ran without errors. In each:
 
 Tab names were read from the tab headers. The other results were read from the recorded frames.
 
+## Demo GIF for remote-terminal users (`scripts/demo/record.mjs`), 2026-12-01
+
+Setup: Tabby 1.0.238 on macOS, started by `scripts/demo/record.mjs` with `TOMUX_DEV=1` and a separate data folder, plugin built from branch `demo-gif` (566 unit tests). `log.txt` in that folder showed `tomux plugin loaded` at both starts and no `warn` or `error` lines. The host was the demo container from `scripts/demo/host.sh`: Debian 13 with tmux 3.5a, host name `my-server`, reached at `127.0.0.1:2222`. Clicks, wheel scrolls and drags were DevTools mouse events. ⌘R, ⌘C and Enter were real key events (`Input.dispatchKeyEvent`).
+
+The take that made `doc/demo.gif`, and several takes before it:
+- Tabby started with only the local `laptop` tab. The tab bar's profile button opened the selector, which listed `laptop`, `my-server` (`tmux session "work"`) and `my-server (SSH login)`. Clicking `my-server` opened a tab on the host showing `demo@my-server:~$`, and the host showed one client on session `work`.
+- After `my-server` was made the default profile (through `ConfigService`, not on screen), two clicks on `+` each opened one more tab on the same session. The tabs ran `./build.sh`, `htop` and `tail -f app/logs/app.log`.
+- ⌘R on the first server tab opened Tabby's Rename tab dialog. Typing `build` and Enter renamed the tab, and the tmux window became `build`.
+- Six wheel notches up over that tab scrolled Tabby's scrollback to the top of the build output; tmux did not enter copy mode. A drag selected one line, and ⌘C showed Tabby's "Copied" toast and cleared the selection.
+- Tabby was quit with `HostAppService.quit()` and started again about 4 s later. The four tabs came back in order. The build had gone from step 64 at the quit to step 79 when read again after the restart, and its tab showed the steps printed while Tabby was closed. htop and the log tail were live. The host had `0:build, 1:tmux:1, 2:tmux:2` at the end.
+
+`make-gif.mjs --slow 1.33` turned that take into a 38.9 s GIF (29.2 s at recorded speed), 133 frames, 1.73 MB.
+
+An earlier take found that Tabby keeps inactive tabs laid out off-screen (`x` about -9585), so the script picks the terminal whose box is on screen. The build steps were read from `tmux capture-pane` on the host, tab names from the tab headers, and the rest from the recorded frames.
+
+`scripts/demo/record-tmux.mjs` (the old demo, now `doc/demo-tmux.gif`) was also run once after the helpers moved to `lib.mjs`. It finished without errors and the host had `0:build, 1:top, 2:tmux:2` at the end. `doc/demo-tmux.gif` was not re-recorded.
+
 ## README tips (folder title, Claude Code, locale), 2026-12-01
 
 Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1`, a separate data folder (`scripts/demo/setup.mjs`) and the plugin built from branch `demo-gif` at 4503fc3 (566 unit tests). `log.txt` in that folder showed `tomux plugin loaded`. The host was the demo container from `scripts/demo/host.sh`: Debian 13 with tmux 3.5a, no default locale. Tabby was driven through its DevTools port. Key presses were real key events (`Input.dispatchKeyEvent`). Results were read from the tab headers, the tab's xterm.js buffer, screenshots of the tab bar, and `tmux display` on the host. The Claude Code checks ran Claude Code 2.1.333 in a throwaway local tmux 3.5a server with a clean environment (`env -i`), reading `#{pane_title}`. They check Claude Code's behaviour inside tmux, not tomux.

@@ -8,7 +8,7 @@ mkdir -p "$work"
 [ -f "$work/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C tomux-demo -f "$work/id_ed25519"
 docker build -q -t tomux-demo-host "$here/host" >/dev/null
 docker rm -f tomux-demo >/dev/null 2>&1 || true
-docker run -d --name tomux-demo --hostname demo -p 127.0.0.1:2222:22 \
+docker run -d --name tomux-demo --hostname my-server -p 127.0.0.1:2222:22 \
     -v "$work/id_ed25519.pub:/etc/ssh/demo_authorized_keys:ro" tomux-demo-host >/dev/null
 for _ in $(seq 30); do
     if ssh -q -i "$work/id_ed25519" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
