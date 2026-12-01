@@ -167,7 +167,7 @@ Then run the `npm trust github …` command again.
 
 ## After each release
 
-- `npm view tabby-tomux version` prints the new version.
+- `npm view tabby-tomux version` prints the new version. npm can take a few minutes to process an upload ("Your package is being processed" in the `publish` log). For the first release it showed a placeholder version `0.0.0-stage` ("Temporary package placeholder for staged publishing") in the meantime.
 - The version's page on npmjs.com (`https://www.npmjs.com/package/tabby-tomux/v/<version>`) shows provenance. It must point to `dmarcelino/tabby-tomux`, `.github/workflows/release.yml` and the tagged commit.
 - `gh release view v<version>` shows the GitHub Release with generated notes.
 - In Tabby, Settings → Plugins, search `tomux`. Check that the new version is listed, install or update it, and restart Tabby. If a development copy is linked into Tabby's `plugins/node_modules/tabby-tomux`, remove that link first: both use the same folder. Open the tomux profile and check that `log.txt` in Tabby's data folder (see the README) has a `tomux plugin loaded v<version>` line and that a tab works. The listing depends on npm's search index and can take a while.

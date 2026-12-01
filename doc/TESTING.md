@@ -613,3 +613,7 @@ Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its
 Seen during the run, not caused by this change: in four of six runs, the restored tab that was not selected showed ` | one` in its header until it was selected once. It matches Tabby's split-tab title (`SplitTabComponent.updateTitle` joins the titles with ` | `) built while the tab has no focused pane. A development build of the same code showed it too. Closing a tab from a DevTools script outside `NgZone.run` killed the window and removed the tab from `AppService.tabs`, but the header stayed on screen, because Angular change detection did not run.
 
 Not checked here: the production build on Windows or Linux, and the package installed from npm (task 7.8).
+
+## Install from Tabby's plugin manager (change add-npm-release-pipeline, task 7.8), 2026-12-01
+
+Reported by the user, not checked by Claude: on Windows 11 with Tabby 1.0.239, every step of task 7.8 succeeded. tomux 0.1.0 was found under Settings → Plugins and installed, `log.txt` showed `tomux plugin loaded v0.1.0` after the restart, and a tomux tab worked. The time until the plugin was listed was not recorded; npm's search API listed `tabby-tomux` 0.1.0 later the same day.
