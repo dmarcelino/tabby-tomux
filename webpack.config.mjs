@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // Build setup modelled on tabby-tmux (MIT) and Tabby's own plugin config.
 import path from 'path'
 import * as url from 'url'
