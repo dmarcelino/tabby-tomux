@@ -9,6 +9,7 @@ import { TomuxTabComponent } from './components/tomuxTab.component'
 import { TomuxProfileProvider } from './profileProvider'
 import { TomuxRecoveryProvider } from './recoveryProvider'
 import { TomuxService } from './tomux.service'
+import { TOMUX_VERSION } from './version'
 
 /** Root Angular module that Tabby loads for the tomux plugin. */
 @NgModule({
@@ -24,7 +25,7 @@ export default class TomuxModule {
         // Install the close-intent wrapper before any tab can close.
         tomux.tabComponent = TomuxTabComponent
         tomux.init()
-        log.create('tomux').info('tomux plugin loaded')
+        log.create('tomux').info(`tomux plugin loaded v${TOMUX_VERSION}`)
         // Development hook: lets scripts attached through Chrome DevTools reach
         // Tabby's services. Only active when Tabby is started with TOMUX_DEV=1.
         if (process.env.TOMUX_DEV === '1') {

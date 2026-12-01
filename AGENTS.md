@@ -6,15 +6,19 @@ User-facing behaviour and setup are in `README.md`.
 
 ## Commands
 - Install: `npm ci`
-- Build: `npm run build` (webpack → `dist/index.js`)
-- Watch: `npm run watch`
+- Build: `npm run build` (webpack, production mode → `dist/index.js`, no source map)
+- Watch: `npm run watch` (development mode, with source map)
 - Test: `npm test` (vitest, `src/**/*.spec.ts`)
 - Typecheck: `npm run typecheck`
-- Run in Tabby: link the repo into Tabby's `plugins/node_modules/tabby-tomux` (see README, "Loading the plugin into Tabby"). Restart Tabby after each build. Check that `log.txt` in Tabby's data folder contains `tomux plugin loaded`. Don't use `TABBY_PLUGINS`.
+- Package check: `npm run check:package` (fails unless `npm pack` would ship exactly `package.json`, `README.md`, `LICENSE`, `NOTICE` and `dist/index.js`)
+- Release: pushing a `vX.Y.Z` tag publishes to npm through `.github/workflows/release.yml`. See `doc/RELEASING.md`.
+- Run in Tabby: link the repo into Tabby's `plugins/node_modules/tabby-tomux` (see README, "Loading the plugin into Tabby from source"). Restart Tabby after each build. Check that `log.txt` in Tabby's data folder contains `tomux plugin loaded v<version>`. Don't use `TABBY_PLUGINS`.
 - Start Tabby with `TOMUX_DEV=1` to expose `window.__tomuxDev` (injector, service) to DevTools scripts.
 
 ## Rules
 - Everything listed in `externals` in `webpack.config.mjs` comes from the host at runtime. Never bundle it. Keep these packages in peerDependencies/devDependencies only.
+- The build fails if code from any npm package would be bundled into `dist/index.js`. Bundling one has to be a deliberate change that also ships its licence notice and checks that its licence is compatible with GPL-3.0.
+- The version is written only in `package.json`. webpack passes it to the bundle, and vitest to the specs, as `__TOMUX_VERSION__`; code reads it through `src/version.ts`. Never write it anywhere else.
 - tabby-ssh is the exception: Tabby does not share its instance with plugins. Load it only through `src/tabbyAdapter.ts`, never with a plain `require('tabby-ssh')`.
 - Use Tabby's public providers, registered with `multi: true` in `src/index.ts`. Any use of Tabby internals (hidden APIs, deep imports) goes in `src/tabbyAdapter.ts` and nowhere else.
 - Angular (15) and RxJS (7) versions must match the Tabby release we target. Check upstream before upgrading any of them.
@@ -29,5 +33,5 @@ User-facing behaviour and setup are in `README.md`.
 - Never claim more than is true.
 
 ## Done means
-`npm run typecheck`, `npm test` and `npm run build` pass, and the build shows no new warnings. New behaviour comes with unit tests; `src/tmux/fakeTmux.testing.ts` stands in for tmux.
+`npm run typecheck`, `npm test`, `npm run build` and `npm run check:package` pass, and the build shows no new warnings. New behaviour comes with unit tests; `src/tmux/fakeTmux.testing.ts` stands in for tmux.
 State whether you tested the change in a running Tabby against a real tmux. If you did, record the results in `doc/TESTING.md`. If you couldn't, say so.
