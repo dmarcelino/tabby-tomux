@@ -10,6 +10,14 @@ Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
 - A Tabby SSH profile for the host. tomux uses Tabby's own SSH connection, including its logins, keys, jump hosts and host-key checks.
 - tmux 2.1 or newer on the host (3.x recommended). tomux does not install tmux.
 
+## Install
+
+1. In Tabby, open Settings → Plugins.
+2. Search for `tomux` and click Install.
+3. Restart Tabby.
+
+Tabby lists plugins from npm's search index, so a new release can take a while to appear there. To run tomux from a checkout of this repository instead, see [Loading the plugin into Tabby from source](#loading-the-plugin-into-tabby-from-source).
+
 ## Setup
 
 1. In Tabby, open Settings → Profiles & connections → New profile, and choose the template **tomux: tmux session over SSH**.
@@ -71,9 +79,13 @@ npm run build      # writes dist/index.js
 npm test
 ```
 
-### Loading the plugin into Tabby
+CI (`.github/workflows/ci.yml`) runs typecheck, tests, the build and `npm run check:package` on Linux, macOS and Windows for every pull request and every push to `main`. Releases are published to npm from version tags; see [doc/RELEASING.md](doc/RELEASING.md).
+
+### Loading the plugin into Tabby from source
 
 Link this repository into Tabby's user plugins folder as `node_modules/tabby-tomux`. Tabby finds plugins there by their `tabby-` name prefix and `tabby-plugin` keyword.
+
+If you installed tomux from Tabby's plugin manager, uninstall it there first (Settings → Plugins) and restart Tabby. The plugin manager installs into the same `plugins/node_modules/tabby-tomux` folder, so the two copies would collide.
 
 ```sh
 # macOS
@@ -95,7 +107,7 @@ New-Item -ItemType Junction `
 
 Avoid `TABBY_PLUGINS` for this repository. Tabby splits its value on `:`, which breaks Windows drive paths. Pointing it at a shared parent folder also makes Tabby load every `tabby-*` checkout in that folder.
 
-Restart Tabby after each `npm run build`. Tabby silently skips a plugin whose `package.json` has no `author` field, so keep it. Check that the plugin loaded: Tabby's log file contains `tomux plugin loaded`. The log is `log.txt` in Tabby's data folder (`~/Library/Application Support/tabby` on macOS, `%APPDATA%\tabby` on Windows, `~/.config/tabby` on Linux).
+Restart Tabby after each `npm run build`. Tabby silently skips a plugin whose `package.json` has no `author` field, so keep it. Check that the plugin loaded: Tabby's log file contains `tomux plugin loaded v<version>`. The log is `log.txt` in Tabby's data folder (`~/Library/Application Support/tabby` on macOS, `%APPDATA%\tabby` on Windows, `~/.config/tabby` on Linux).
 
 ### Test host
 

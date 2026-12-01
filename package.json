@@ -1,28 +1,33 @@
 {
     "name": "tabby-tomux",
-    "version": "0.0.1",
+    "version": "0.1.0",
     "description": "tmux control mode for Tabby: each tmux window is a native Tabby tab",
     "keywords": [
         "tabby-plugin"
     ],
     "main": "dist/index.js",
-    "typings": "typings/index.d.ts",
     "repository": {
         "type": "git",
-        "url": "https://github.com/dmarcelino/tabby-tomux.git"
+        "url": "git+https://github.com/dmarcelino/tabby-tomux.git"
+    },
+    "homepage": "https://github.com/dmarcelino/tabby-tomux#readme",
+    "bugs": {
+        "url": "https://github.com/dmarcelino/tabby-tomux/issues"
     },
     "author": "dmarcelino",
     "license": "GPL-3.0-only",
     "scripts": {
         "build": "webpack --color",
-        "watch": "webpack --color --watch",
+        "watch": "webpack --mode development --color --watch",
         "typecheck": "tsc --noEmit && tsc -p tsconfig.spec.json",
         "test": "vitest run",
-        "test:watch": "vitest"
+        "test:watch": "vitest",
+        "prepublishOnly": "npm run typecheck && npm test && npm run build",
+        "check:package": "npm pack --dry-run --json | node scripts/check-package.mjs"
     },
     "files": [
-        "dist",
-        "typings",
+        "dist/index.js",
+        "README.md",
         "LICENSE",
         "NOTICE"
     ],
