@@ -58,8 +58,9 @@ function renderFaq (faq) {
 
 /**
  * The header nav. A NAV item with `children` is a menu: a `<details>` element, so it opens
- * with a click, a tap or the keyboard and needs no JavaScript. The menu is marked current
- * when one of its entries is the current page.
+ * with a click, a tap or the keyboard and needs no JavaScript. All menus share one `name`, so
+ * browsers that support it keep only one open at a time. A menu is marked current when one of
+ * its entries is the current page.
  */
 function renderNav (page) {
     const link = (item, indent) => {
@@ -71,7 +72,7 @@ function renderNav (page) {
         const current = item.children.some((child) => child.page === page.id) ? ' class="current"' : ''
         const entries = item.children.map((child) => `              <li>${link(child, '')}</li>`).join('\n')
         return [
-            '          <details class="nav-menu">',
+            '          <details class="nav-menu" name="site-menu">',
             `            <summary${current}>${escapeHtml(item.label)}</summary>`,
             '            <ul>',
             entries,

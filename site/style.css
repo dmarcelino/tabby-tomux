@@ -234,6 +234,18 @@ th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var
   body { font-size: 1rem; }
   h1 { font-size: 1.6rem; }
   .site-nav { gap: 0.25rem 1.5rem; }
+  /* On a phone the nav wraps, and a menu centred under its label can run off either edge:
+     drop the open menu below the whole nav, as wide as the nav. */
+  .site-nav { position: relative; }
+  .nav-menu { position: static; }
+  .nav-menu ul {
+    top: calc(100% + 0.4rem);
+    left: 0;
+    right: 0;
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
 }
 
 /* ---------- Landing page ---------- */

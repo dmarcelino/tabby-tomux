@@ -19,8 +19,8 @@ Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
 ## Install
 
 1. In Tabby, open Settings → Plugins.
-2. Search for `tomux` and click Install.
-3. Restart Tabby.
+2. Search for `tabby-tomux`. Tabby lists it as `tomux`, without the `tabby-` prefix.
+3. Click Install, then restart Tabby.
 
 Tabby lists plugins from npm's search index, so a new release can take a while to appear there. To run tomux from a checkout of this repository instead, see [Loading the plugin into Tabby from source](#loading-the-plugin-into-tabby-from-source).
 

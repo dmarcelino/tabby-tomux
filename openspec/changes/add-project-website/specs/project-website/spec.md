@@ -7,16 +7,24 @@ The site SHALL have a landing page at `/`, a comparison hub at `/compare/`, one 
 - **WHEN** a visitor opens `/`
 - **THEN** the page says what tomux does, shows the demo GIF with its alt text, links to the install steps before the GIF, and has a Claude Code section and links to tabby-drop-n-paste and tabby-bell-indicator
 
+#### Scenario: Visitor follows the install steps
+- **WHEN** a visitor reads the install steps
+- **THEN** they are told to search Tabby's plugin list for `tabby-tomux`, and that Tabby lists it as `tomux`, as the README says
+
 #### Scenario: Visitor arrives on a comparison page
 - **WHEN** a visitor opens a comparison page
 - **THEN** the paragraph right after the `h1` answers how the two compare, a short answer and a table follow, and the page links to the install steps on `/`, to `/compare/`, and to the other tool's own documentation
 
-### Requirement: Header has a Compare menu
-Every page's header SHALL link to `/`, and SHALL have a Compare menu that works without JavaScript and links to `/compare/` and every comparison page. The header SHALL mark the current page.
+### Requirement: Header has a Compare menu and a Tabby Plugins menu
+Every page's header SHALL link to `/`, and SHALL have two menus that work without JavaScript: a Compare menu linking to `/compare/` and every comparison page, and a Tabby Plugins menu linking to the sites of tabby-drop-n-paste and tabby-bell-indicator. The menus SHALL share one `name`, so that browsers supporting it keep only one open. The header SHALL mark the current page. An open menu SHALL stay within the screen at any width from 320 CSS pixels.
 
 #### Scenario: Visitor on a comparison page
 - **WHEN** a visitor opens a comparison page
 - **THEN** the Compare menu is marked as current, and its entry for that page has `aria-current="page"`
+
+#### Scenario: Visitor opens the Tabby Plugins menu on a phone
+- **WHEN** a visitor on a screen 320 CSS pixels wide opens the Tabby Plugins menu
+- **THEN** it lists tabby-drop-n-paste and tabby-bell-indicator, linking to their sites, and the whole menu is on screen
 
 ### Requirement: Site content matches the plugin
 The site's statements about tomux's behaviour, requirements and limits SHALL match `README.md`, and SHALL NOT state its version or the versions it was tested against. A change that alters user-visible behaviour SHALL update the site in the same change. The demo GIFs SHALL be copied from `doc/` at build time and not stored a second time in the repo.
