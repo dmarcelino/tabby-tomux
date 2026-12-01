@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Local shell for the demo's first tab: a neutral prompt and title, so the recording
+# shows no real user, machine or folder name. No history is written.
+unset HISTFILE
+cd "${TMPDIR:-/tmp}" || true
+PS1='\[\e]0;laptop\a\]\[\e[1;32m\]you@laptop\[\e[0m\]:\[\e[1;34m\]~\[\e[0m\]\$ '

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Short prompt. Inside tmux it also sets the terminal title to the current folder,
+# as the README's "Show the folder as the tab title" tip does.
+PS1='\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
+case "$TERM" in
+tmux*|screen*) PS1='\[\e]2;${PWD/#"$HOME"/\~}\a\]'"$PS1" ;;
+esac
+export TERM=${TERM:-xterm-256color}

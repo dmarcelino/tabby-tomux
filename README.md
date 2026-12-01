@@ -1,6 +1,10 @@
 # tomux
 
-A [Tabby](https://github.com/Eugeny/tabby) plugin that uses tmux control mode (`tmux -CC`) so that each tmux window on a remote host is a native Tabby tab, the way iTerm2's tmux integration works.
+Work on a remote machine like it's your own computer. tomux is a [Tabby](https://github.com/Eugeny/tabby) plugin: pick a server, and its terminals open as ordinary Tabby tabs that you rename, scroll and copy from as usual. Lose the connection or quit Tabby, and everything keeps running on the server. The tabs come back where you left them.
+
+Under the hood, tomux runs tmux in control mode (`tmux -CC`) on the server and shows each tmux window as a native Tabby tab, the way iTerm2's tmux integration works. You don't need to know tmux to use it.
+
+![tomux demo: a server is picked from Tabby's profile list, a build, htop and a log run in server tabs, a tab is renamed, scrolled and copied from, and after Tabby quits and restarts the tabs come back with the build still running](doc/demo.gif)
 
 Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
 
@@ -20,6 +24,71 @@ Status: early development, tested against Tabby 1.0.238 and tmux 3.5a.
    - Choosing this profile in the profile selector, with a profile hotkey or from the command line does the same, because Tabby opens it the same way as `+`. Choosing any other profile opens that profile.
    - **New terminal** in a tab's menu also follows the *active* tab, even when you opened the menu on another tab.
    - In a Tabby window with no tab for this profile's session, pressing `+` while a non-tomux tab is active connects that window to the session for the first time, so every window of the session opens as a tab there.
+
+## Tips
+
+Optional changes on the host and in Tabby that make tomux nicer to use. The snippets are for bash; put them in `~/.bashrc` on the host. Open a new tab, or run `exec bash`, to apply them.
+
+### Show the folder as the tab title
+
+An unnamed window's tab shows the title the shell sets (see **Titles** under [How it works](#how-it-works)). Make the prompt set it to the current folder:
+
+```bash
+case "$TERM" in
+tmux*|screen*) PS1='\[\e]2;${PWD/#"$HOME"/\~}\a\]'"$PS1" ;;
+esac
+```
+
+A window you named keeps its name, and **Disable dynamic tab title** in the tomux profile must stay off.
+
+#### Cut long folders at the start
+
+Tabby cuts a long tab title at the end, so `~/projects/some-long-client-name/backend/services/billing` shows as `~/projects/some-long-…`. To see the end of the path instead (`…ckend/services/billing`), wrap the title in invisible direction marks:
+
+```bash
+case "$TERM" in
+tmux*|screen*) PS1='\[\e]2;\342\200\217\342\200\216${PWD/#"$HOME"/\~}\342\200\216\a\]'"$PS1" ;;
+esac
+```
+
+and add this under Settings → Appearance → **Custom CSS**:
+
+```css
+tab-header .name { unicode-bidi: plaintext; text-align: left; }
+```
+
+Titles without the marks, such as Claude Code's, are still cut at the end.
+
+### Claude Code
+
+- **Working or done, in the tab title.** Inside tmux, Claude Code names the tab after its task but doesn't show whether it is working. Hide tmux from it, and the title also gets a spinner while it works and `✳` when it is done:
+  ```bash
+  if [ -n "$TMUX" ]; then
+      alias claude='env -u TMUX -u TMUX_PANE claude'
+  fi
+  ```
+  Claude Code, and the commands it runs, then don't know they are inside tmux.
+- **Get notified when it needs you.** Claude Code's default notifications stay silent inside tmux. Add `"preferredNotifChannel": "terminal_bell"` to `~/.claude/settings.json` on the host, and set Settings → Terminal → **Terminal bell** to Audible in Tabby (the default is Off). The bell then rings for a tomux tab in the background too. Visual only flashes the tab you are looking at.
+- **New line in the prompt:** press Ctrl+J. Tabby sends Shift+Enter as a plain Enter, so Shift+Enter submits the prompt.
+
+### Use a UTF-8 locale
+
+Tabby sends no locale over SSH. On a host with no default locale, shells in tomux tabs run in the C locale. Then bash shows a typed `ç` as `\303\247` and `ls` lists `café.txt` as `'caf'$'\303\251''.txt'`. Set one when none is set:
+
+```bash
+if [ -z "${LC_ALL:-}${LC_CTYPE:-}${LANG:-}" ]; then
+    export LANG=C.UTF-8
+fi
+```
+
+Use `en_US.UTF-8` or another locale instead if `locale -a` lists it.
+
+## Make tomux even better
+
+Two Tabby plugins to enhance your tomux experience. Install them from Settings → Plugins.
+
+- **[tabby-drop-n-paste](https://github.com/dmarcelino/tabby-drop-n-paste)**: paste or drag screenshots, files and folders into a tomux tab. They are uploaded to the host over the tab's SSH connection, and their paths are typed at the cursor, for example into Claude Code.
+- **[tabby-bell-indicator](https://github.com/dmarcelino/tabby-bell-indicator)**: shows a bell icon on a tab that rang the bell, so you can see which tab needs you, for example Claude Code waiting in a background tab.
 
 ## How it works
 
@@ -103,9 +172,19 @@ Use a host you can SSH into that has tmux 3.x, with a Tabby SSH profile for it. 
 - **Local Network permission.** Until Tabby is allowed under System Settings → Privacy & Security → Local Network, its connections to LAN addresses fail with "No route to host". This includes its proxy commands. As a stopgap, forward a local port with `ssh -N -L 127.0.0.1:2222:localhost:22 <host>` and point the profile at `127.0.0.1:2222`.
 - **Agent login failure without an agent.** With a private key set and no SSH agent running, Tabby 1.0.238 first tries agent login with the key's `.pub`. That attempt fails with `Key(AgentFailure)`, and every later login attempt on the connection then fails with "Inconsistent". Setting the profile's authentication method to "Public key" avoids it.
 
+### Demo GIFs
+
+`doc/demo.gif` and `doc/demo-tmux.gif` are recorded by scripts against a throwaway Docker host. See [scripts/demo/README.md](scripts/demo/README.md) to record them again.
+
 ### Private settings
 
 Keep anything specific to your machine or network, such as a test host's address, in `.env.local`. Git ignores that file. Never put it in committed files.
+
+## Already use tmux?
+
+tomux works with the tmux you know: a window you create in tmux opens as a tab, renaming it renames the tab, and the tabs come back with their history after Tabby restarts.
+
+![tomux for tmux users: tmux windows open as Tabby tabs, follow renames, and come back with their history after Tabby quits and restarts](doc/demo-tmux.gif)
 
 ## License
 
