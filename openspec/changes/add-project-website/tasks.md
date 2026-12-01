@@ -12,9 +12,9 @@ Steps marked *(after confirmation)* change things outside the repo: Claude shows
 ## 2. Deploy
 
 - [x] 2.1 Add `.github/workflows/pages.yml` (design D7).
-- [ ] 2.2 Outside the repo: a DNS record `tabby-tomux` CNAME `dmarcelino.github.io` for `dariomarcelino.com` (the maintainer). *(after confirmation)* Enable Pages with GitHub Actions as the source and the custom domain.
+- [x] 2.2 Outside the repo: a DNS record `tabby-tomux` CNAME `dmarcelino.github.io` for `dariomarcelino.com` (the maintainer). *(after confirmation)* Enable Pages with GitHub Actions as the source and the custom domain.
 
-  2026-12-01: Pages enabled with build type `workflow` and the custom domain `tabby-tomux.dariomarcelino.com` (the API reports the domain as verified for the account). The DNS record does not exist yet: `tabby-tomux.dariomarcelino.com` doesn't resolve.
+  2026-12-01: Pages enabled with build type `workflow` and the custom domain `tabby-tomux.dariomarcelino.com` (the API reports the domain as verified for the account). The CNAME `tabby-tomux` → `dmarcelino.github.io` was then added through Porkbun's API (TTL 600), next to the matching records of the other plugin sites; Porkbun's nameserver answers it.
 - [ ] 2.3 *(after confirmation)* After the first deploy: enforce HTTPS, check the HTTP redirect, and set the repo's homepage URL to the site.
 
 ## 3. Docs
