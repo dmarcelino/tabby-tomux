@@ -29,10 +29,22 @@ const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' }
 
-/** The text of an HTML fragment, for JSON-LD. */
-function htmlToText (html) {
+/** Remove tags, again until none are left, so pieces of tags can't join into a new one. */
+function stripTags (html) {
+    let previous
+    do {
+        previous = html
+        html = html.replace(/<[^>]*>/g, '')
+    } while (html !== previous)
     return html
-        .replace(/<[^>]*>/g, '')
+}
+
+/**
+ * The text of an HTML fragment, for JSON-LD. Entities are decoded after the tags are removed,
+ * so the text may contain `<`; renderJsonLd escapes it, so it can't end the script element.
+ */
+function htmlToText (html) {
+    return stripTags(html)
         .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) => ENTITIES[name])
         .replace(/\s+/g, ' ')
         .trim()

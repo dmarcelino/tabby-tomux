@@ -42,7 +42,27 @@ function all (text: string, re: RegExp): string[][] {
     return found
 }
 
-const text = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+/** Remove tags, again until none are left, so pieces of tags can't join into a new one. */
+function stripTags (html: string): string {
+    let previous
+    do {
+        previous = html
+        html = html.replace(/<[^>]*>/g, '')
+    } while (html !== previous)
+    return html
+}
+
+const text = (html: string) => stripTags(html).replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+
+/** Every `<script …>` start tag in a page. */
+const scriptTags = (html: string): string[] => all(html, /<script\b[^>]*>/gi).map(([tag]) => tag)
+
+/** Whether a link points to this author's own sites or repositories rather than another tool's. */
+function isOwnLink (href: string): boolean {
+    const url = new URL(href)
+    return url.hostname === 'dariomarcelino.com' || url.hostname.endsWith('.dariomarcelino.com') ||
+        (url.hostname === 'github.com' && url.pathname.startsWith('/dmarcelino/'))
+}
 
 /** The JSON-LD `@graph` of a page (empty when it has none). */
 function jsonLd (html: string): Array<Record<string, unknown>> {
@@ -67,6 +87,24 @@ function copyRepo (prefix: string): string {
     }
     return repo
 }
+
+describe('site spec helpers', () => {
+    test('scriptTags finds script tags in any letter case', () => {
+        expect(scriptTags('<script type="application/ld+json"></script><SCRIPT src="x.js"></SCRIPT><Script>')).toEqual([
+            '<script type="application/ld+json">', '<SCRIPT src="x.js">', '<Script>',
+        ])
+    })
+
+    test('isOwnLink goes by the host, not by text anywhere in the URL', () => {
+        expect(isOwnLink('https://dariomarcelino.com/')).toBe(true)
+        expect(isOwnLink('https://tabby-drop-n-paste.dariomarcelino.com/')).toBe(true)
+        expect(isOwnLink('https://github.com/dmarcelino/tabby-tomux/blob/main/NOTICE')).toBe(true)
+        expect(isOwnLink('https://evil.example/?dariomarcelino.com')).toBe(false)
+        expect(isOwnLink('https://notdariomarcelino.com/')).toBe(false)
+        expect(isOwnLink('https://evil.example/github.com/dmarcelino/')).toBe(false)
+        expect(isOwnLink('https://github.com/dmarcelinox/repo')).toBe(false)
+    })
+})
 
 describe('project website', () => {
     const out = path.join(tempDir('tomux-site-'), '_site')
@@ -166,7 +204,7 @@ describe('project website', () => {
             expect(html, `${page.file}: hub`).toContain('href="/compare/"')
             const external = all(/<article class="prose">([\s\S]*)<\/article>/.exec(html)![1], /href="(https:\/\/[^"]+)"/g)
                 .map(([, href]) => href)
-                .filter(href => !href.includes('dariomarcelino.com') && !href.includes('github.com/dmarcelino/'))
+                .filter(href => !isOwnLink(href))
             expect(external.length, `${page.file}: links to the other tool's own pages`).toBeGreaterThan(0)
         }
     })
@@ -182,10 +220,10 @@ describe('project website', () => {
 
     test('pages run no JavaScript: their only scripts are JSON-LD', () => {
         for (const page of ALL) {
-            for (const [tag] of all(read(page.file), /<script\b[^>]*>/g)) {
+            for (const tag of scriptTags(read(page.file))) {
                 expect(tag, page.file).toBe('<script type="application/ld+json">')
             }
-            expect(read(page.file), `${page.file}: no inline event handlers`).not.toMatch(/\son[a-z]+="/)
+            expect(read(page.file), `${page.file}: no inline event handlers`).not.toMatch(/\son[a-z]+="/i)
         }
     })
 
@@ -276,6 +314,24 @@ describe('project website', () => {
         expect(repoResult.status).not.toBe(0)
         expect(repoResult.stderr).toMatch(/refusing to build into .*: it holds the repo/)
         expect(fs.existsSync(path.join(root, 'site', 'build.mjs'))).toBe(true)
+    })
+
+    test('FAQ text cannot end the JSON-LD script element, whatever it contains', () => {
+        const repo = copyRepo('tomux-site-jsonld-')
+        const pages = path.join(repo, 'site', 'pages.mjs')
+        const payload = 'Type &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; or <<b>b> here.'
+        fs.writeFileSync(pages, fs.readFileSync(pages, 'utf8').replace('<p>No. tomux starts tmux', () => `<p>${payload} No. tomux starts tmux`))
+        const jsonOut = path.join(repo, '_site')
+        const result = build(repo, jsonOut)
+        expect(result.status, result.stderr).toBe(0)
+        const html = fs.readFileSync(path.join(jsonOut, 'index.html'), 'utf8')
+        const blocks = all(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map(([, json]) => json)
+        expect(blocks).toHaveLength(1)
+        expect(blocks[0]).not.toContain('<')
+        const answer = (jsonLd(html).find(item => item['@type'] === 'FAQPage') as { mainEntity: Array<{ acceptedAnswer: { text: string } }> })
+            .mainEntity[0].acceptedAnswer.text
+        expect(answer).toContain('Type </script><script>alert(1)</script> or b> here.')
+        expect(answer, 'the answer’s own markup is stripped').not.toMatch(/<\/?[pb]>/)
     })
 
     test('rebuilds over an earlier build', () => {
