@@ -45,9 +45,11 @@ Steps marked *(after confirmation)* change GitHub settings: Claude shows the exa
 ## 3. Integration
 
 - [x] 3.1 Run `openspec validate add-repo-security --strict`. Verify: it passes.
-- [ ] 3.2 *(after confirmation)* Commit with a Conventional Commits message (for example `chore: add dependabot updates and a security policy`), push and open the PR, listing the settings changed in group 1 in its description. Verify:
+- [x] 3.2 *(after confirmation)* Commit with a Conventional Commits message (for example `chore: add dependabot updates and a security policy`), push and open the PR, listing the settings changed in group 1 in its description. Verify:
   - the three `Check (...)` jobs show as Required and pass;
   - CodeQL runs on the PR.
+
+  Done 2026-12-01: PR #29. `gh pr checks 29 --required` lists the three `Check (...)` jobs, all passing, and CodeQL ran on the PR (`Analyze (actions)`, `Analyze (javascript-typescript)`), passing.
 - [ ] 3.3 After merge, check Insights → Dependency graph → Dependabot. Verify: both ecosystems are listed without config errors, and the Security tab shows the policy from `SECURITY.md`.
 
 ## Workflow follow-up
