@@ -65,7 +65,7 @@ Steps marked **[user]** need the maintainer's npm or GitHub login, 2FA, a secret
 - [x] 3.1 Add `.github/workflows/ci.yml` (design D2):
   - triggers: `pull_request`, and `push` to `main`;
   - job name `Check (${{ matrix.os }})`, matrix ubuntu/macOS/Windows, `fail-fast: false`, Node 24 with npm cache;
-  - steps: `npm ci`, typecheck, test, build, `check:package`;
+  - steps: `npm ci --ignore-scripts`, typecheck, test, build, `check:package`;
   - `permissions: contents: read`; concurrency that cancels only superseded pull request runs;
   - the reference's SHA pins, checkout with `persist-credentials: false`, SPDX header.
 
@@ -77,7 +77,7 @@ Steps marked **[user]** need the maintainer's npm or GitHub login, 2FA, a secret
   - trigger: tags `v*.*.*`; top-level `permissions: {}`;
   - concurrency per ref without cancelling; `shell: bash`; no cache;
   - checks: tag (via `env`) equals the version, and npm ≥ 11.5.1;
-  - `npm ci`, typecheck, test, build;
+  - `npm ci --ignore-scripts`, typecheck, test, build;
   - pack into `$RUNNER_TEMP/pkg`, `check-package.mjs` on the JSON, exactly one `.tgz`, upload with 7-day retention.
 
   Verify:

@@ -45,7 +45,7 @@ See proposal.md (Why) for the motivation. Current state, checked on 2026-11-30:
 1. **`verify`** (`contents: read`, no secrets, no cache):
    - the tag equals `v` + the `package.json` version;
    - npm is 11.5.1 or newer;
-   - `npm ci`, then typecheck, test and build;
+   - `npm ci --ignore-scripts`, then typecheck, test and build;
    - `npm pack --json --pack-destination "$RUNNER_TEMP/pkg"`, then `scripts/check-package.mjs` on its output (D3);
    - upload the single `.tgz`.
 2. **`publish`** (`needs: verify`, `environment: npm`, `id-token: write`):
@@ -70,7 +70,7 @@ Hardening is the reference's:
 `ci.yml` runs on `pull_request` and on `push` to `main`:
 - matrix `ubuntu-latest`, `macos-latest`, `windows-latest`, with `fail-fast: false`;
 - Node 24 with npm cache;
-- `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run check:package`;
+- `npm ci --ignore-scripts`, `npm run typecheck`, `npm test`, `npm run build`, `npm run check:package`. `--ignore-scripts` because `tabby-ssh`'s `postinstall` (`run-script-os`) has no Windows variant and fails on the Windows runner; no dependency needs its install script to build or test;
 - `permissions: contents: read`;
 - concurrency that cancels superseded pull request runs only.
 
