@@ -118,6 +118,12 @@ Two Tabby plugins to enhance your tomux experience. Install them from Settings â
   - **Ports:** Tabby's port forwarding dialog. Forwards belong to the host's SSH connection, so every tab using that connection (all tomux tabs of the host, and SSH tabs sharing the connection) sees the same forwards, and they stay up while any of those tabs is connected. Forwards set in the SSH profile are active as well.
   - **Reconnect:** connects the tab again and shows the same tmux window. While connected, this just redraws the window from tmux; other tabs aren't affected. If the window was closed meanwhile, the tab closes.
 - **Copy current path** in the tab's context menu copies the folder the tab's shell is in.
+- **Connection lost:** the tab says "Lost the connection to tmux" and offers to reconnect. Its tmux window keeps running on the host. Any of these brings the tab back to the same window:
+  - a key press or a click in the tab (a click that selects text doesn't, so you can still copy from the tab);
+  - switching to the tab, or back to Tabby while it's the active tab;
+  - **Reconnect** in the toolbar.
+
+  Each tab reconnects when you do one of these in it, not before. Nothing retries in the background. If connecting to the host keeps failing, switching to a tab only tries again after a wait: 2 s after the first failure, then 4 s, 8 s and so on, up to one minute. A key press, a click or Reconnect always tries at once. Switching to a tab doesn't reconnect it if you disconnected it with Tabby's disconnect hotkey. If the SSH profile needs a password, switching to a disconnected tab can ask for it. A tab whose tmux window was closed meanwhile closes when it reconnects.
 
 ### Closing and restoring
 
