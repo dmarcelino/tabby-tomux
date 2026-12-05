@@ -18,6 +18,8 @@ import { makeRecoveryToken } from '../recoveryToken'
 import { sessionNameError } from '../sessionName'
 import { connectionLogLine, withConnectContext } from '../connectionLog'
 import { ConnectFailure, reportConnectFailure } from '../connectFailure'
+import { BackoffAttempt } from '../reconnectBackoff'
+import { PointerFocusFilter, ReconnectClickGate, shouldReconnectOnFocus } from '../reconnectTriggers'
 import { SshControlTransport, sshSessionNumber } from '../sshTransport'
 import { installSftpPanelAccessor, loadTabbySsh, openSftpPanelForTab, repairSftpPanelAccessor, resolveSftpPanel, SftpPanelHandle } from '../tabbyAdapter'
 import { SftpPanelControl } from '../sftpPanelControl'
@@ -132,6 +134,24 @@ export class TomuxTabComponent extends SSHTabComponent {
 
     /** One connect at a time (see SingleFlight): Reconnect can be clicked again mid-connect. */
     private connectFlight = new SingleFlight()
+    /** The running connect, for the shared reconnect backoff (design D3); null outside a connect. */
+    private backoffAttempt: BackoffAttempt | null = null
+    /** The click listener on the terminal element (design D1), removed on destroy. */
+    private removeClickListener: (() => void) | null = null
+    /** Focus Tabby emits for a click or mouse move in this tab is not focus the user gave it (design D2). */
+    private pointerFocus = new PointerFocusFilter()
+    /** Turns clicks in a disconnected tab into a reconnect (design D1). */
+    private reconnectClicks = new ReconnectClickGate(
+        () => ({
+            selection: this.frontend?.getSelection() ?? '',
+            reconnectOffered: this.reconnectOffered && !this.disposed,
+            sessionOpen: !!this.session?.open,
+        }),
+        () => {
+            this.tomuxLog.info(`Window ${this.windowId ?? '(none)'}: reconnecting on a click`)
+            this.injector.get(NgZone).run(() => this.reconnectFrom('a click'))
+        },
+    )
 
     /** False when this Tabby's tabby-ssh doesn't export the SFTP panel; the SFTP button is then hidden. */
     get sftpAvailable (): boolean {
@@ -183,6 +203,7 @@ export class TomuxTabComponent extends SSHTabComponent {
             complete: () => this.onDestroyed(false),
         })
         this.subscribeUntilDestroyed(this.focused$, () => this.onFocused())
+        this.subscribeUntilDestroyed(this.frontendReady$, () => this.listenForReconnectClicks())
         this.watchProgramTitle()
         this.watchTabbyRename()
         if (this.profile?.options?.host) {
@@ -295,6 +316,9 @@ export class TomuxTabComponent extends SSHTabComponent {
             return
         }
 
+        const key = connectionKey(this.profile as any, this.sessionName)
+        // Every connect records its outcome; only focus waits on it (design D3).
+        this.backoffAttempt = this.tomux.reconnectBackoff.begin(key)
         try {
             this.sshSession = await this.setupOneSession(this.injector, this.profile)
         } catch (error) {
@@ -306,7 +330,6 @@ export class TomuxTabComponent extends SSHTabComponent {
         }
 
         const sshSession = this.sshSession!
-        const key = connectionKey(this.profile as any, this.sessionName)
         // Which SSH session tmux runs on, to diagnose failures at startup. Tabs
         // share the connection the first tab opened, on that tab's session.
         const logContext = {
@@ -358,6 +381,8 @@ export class TomuxTabComponent extends SSHTabComponent {
         if (!window || this.disposed) {
             return
         }
+        this.backoffAttempt = null
+        this.tomux.reconnectBackoff.succeeded(key)
 
         // Start holding the pane's output right away, before any other round
         // trip, so a new window's first prompt is not lost (review item 3).
@@ -599,6 +624,12 @@ export class TomuxTabComponent extends SSHTabComponent {
     }
 
     private onFocused (): void {
+        // A lost connection stays in `connection` until the next connect, so
+        // ask the session whether the tab is connected.
+        if (!this.session?.open) {
+            this.reconnectOnFocus()
+            return
+        }
         const conn = this.connection
         if (!conn || !this.windowId) {
             return
@@ -606,6 +637,69 @@ export class TomuxTabComponent extends SSHTabComponent {
         void conn.client.selectWindow(this.windowId).catch(() => null)
         if (this.lastSize) {
             void this.sendClientSize(conn, this.lastSize, 'tab focused')
+        }
+    }
+
+    // ---- reconnect on click and focus (change reconnect-on-click-and-focus) --
+
+    /**
+     * A click in the terminal area reconnects, as a key press does, whether or
+     * not the pane had mouse tracking on (design D1). Listens in the capture
+     * phase, so xterm cannot swallow the click first. A click that selected
+     * text is left alone, so text can be copied from a disconnected tab;
+     * ReconnectClickGate also leaves double and triple clicks alone.
+     *
+     * Also marks clicks and mouse moves anywhere in the tab for
+     * PointerFocusFilter: Tabby's split container turns them into focus, which
+     * must not reconnect past the click rule.
+     */
+    private listenForReconnectClicks (): void {
+        const element: HTMLElement | undefined = this.content?.nativeElement
+        const host: HTMLElement | undefined = this.element?.nativeElement
+        if (!element || !host || this.removeClickListener) {
+            return
+        }
+        const onClick = (event: MouseEvent): void => this.reconnectClicks.click(event)
+        const onPointer = (): void => this.pointerFocus.pointer()
+        element.addEventListener('click', onClick, true)
+        host.addEventListener('click', onPointer, true)
+        host.addEventListener('mousemove', onPointer, true)
+        this.removeClickListener = () => {
+            element.removeEventListener('click', onClick, true)
+            host.removeEventListener('click', onPointer, true)
+            host.removeEventListener('mousemove', onPointer, true)
+        }
+    }
+
+    /** Starts a reconnect from a click or focus; logs a connect that throws instead of leaving the rejection unhandled. */
+    private reconnectFrom (trigger: string): void {
+        this.reconnect().catch(error => {
+            this.tomuxLog.warn(`Window ${this.windowId ?? '(none)'}: reconnect on ${trigger} failed: ${error instanceof Error ? error.message : String(error)}`)
+        })
+    }
+
+    /** A disconnected tab that offers a reconnect reconnects when it gains focus, unless the backoff waits (design D2). */
+    private reconnectOnFocus (): void {
+        if (this.pointerFocus.focusFromPointer) {
+            return // a click or mouse move in the tab: the click rule decides
+        }
+        // The same key connect() records outcomes under.
+        const key = connectionKey(this.profile as any, this.sessionName)
+        const backoffAllows = this.tomux.reconnectBackoff.canTry(key)
+        const state = {
+            reconnectOffered: this.reconnectOffered,
+            sessionOpen: !!this.session?.open,
+            disconnectedByHand: this.isDisconnectedByHand,
+            disposed: this.disposed,
+            connecting: this.connectFlight.running,
+            backoffAllows,
+        }
+        if (shouldReconnectOnFocus(state)) {
+            this.tomuxLog.info(`Window ${this.windowId ?? '(none)'}: reconnecting on focus`)
+            this.reconnectFrom('focus')
+        } else if (!backoffAllows && shouldReconnectOnFocus({ ...state, backoffAllows: true })) {
+            const seconds = Math.ceil(this.tomux.reconnectBackoff.remainingMs(key) / 1000)
+            this.tomuxLog.info(`Window ${this.windowId ?? '(none)'}: not reconnecting on focus: the last connect to this host and session failed; focus may try again in ${seconds} s`)
         }
     }
 
@@ -646,6 +740,9 @@ export class TomuxTabComponent extends SSHTabComponent {
         }
         this.disposed = true
         this.closedByUser = userClosed
+        this.removeClickListener?.()
+        this.removeClickListener = null
+        this.reconnectClicks.cancel()
         this.sftpControlValue?.close()
         const conn = this.connection
         const windowId = this.windowId
@@ -705,6 +802,10 @@ export class TomuxTabComponent extends SSHTabComponent {
 
     /** Shows why the connect failed and, unless a retry cannot help, Tabby's reconnect offer (design D2). */
     private failConnect (failure: ConnectFailure): void {
+        if (failure.stage !== 'config' && this.backoffAttempt) {
+            this.tomux.reconnectBackoff.failed(this.backoffAttempt)
+            this.backoffAttempt = null
+        }
         reportConnectFailure({
             disposed: this.disposed,
             writeError: message => this.writeError(message),

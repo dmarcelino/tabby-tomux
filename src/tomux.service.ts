@@ -11,6 +11,7 @@ import { AppService, BaseTabComponent, Logger, LogService, PartialProfile, Profi
 import { BindIntent } from './binding'
 import { acquireTracked } from './acquire'
 import { planAdoption, Reservations } from './reservations'
+import { ReconnectBackoff } from './reconnectBackoff'
 import { CloseIntentTracker } from './closeIntent'
 import { profileTabLook, TabLook, TomuxProfile } from './profile'
 import { TomuxConnection } from './tmux/connection'
@@ -115,6 +116,9 @@ export class TomuxService {
 
     /** Windows tabs intend to show, kept across reconnects (see reservations.ts). */
     readonly reservations = new Reservations()
+
+    /** When focus may reconnect a tab again, per connection key (see reconnectBackoff.ts). */
+    readonly reconnectBackoff = new ReconnectBackoff()
 
     /**
      * Takes a reference on the connection for `key`, opening it if needed.
