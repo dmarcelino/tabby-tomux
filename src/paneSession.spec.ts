@@ -107,6 +107,57 @@ describe('TomuxPaneSession start', () => {
         expect(text.startsWith('\x1b[2J')).toBe(false)
     })
 
+    async function sessionWithHistory (lines: string[]): Promise<{ tmux: FakeTmux, session: InstanceType<typeof TomuxPaneSession> & { emitted: string[] } }> {
+        const tmux = new FakeTmux()
+        tmux.overrides.set(CAPTURE, lines)
+        tmux.overrides.set(CURSOR, [NORMAL_STATE])
+        const conn = await TomuxConnection.open(tmux, 'main')
+        return { tmux, session: new TomuxPaneSession(logger as any, conn, '%0', () => undefined) as any }
+    }
+
+    it('reconnecting after a trzsz download: the history\'s start marker never reaches Tabby whole, a later one does', async () => {
+        const marker = '::TRZSZ:TRANSFER:S:1.1.7:1700000000000:4242'
+        const { tmux, session } = await sessionWithHistory(['$ tsz script.md', marker, 'Saved 1 file/directory', '$ '])
+        await session.start({ adopt: true, redraw: true })
+        const redraw = session.emitted.join('')
+        expect(redraw).toContain('$ tsz script.md\r\n')
+        expect(redraw).not.toContain('::TRZSZ:TRANSFER:')
+        expect(redraw.replace(/\0/g, '')).toContain(marker)
+
+        tmux.channel.send('%output %0 ::TRZSZ:TRANSFER:S:1.1.7:1700000100000:4243\\015\\012\r\n')
+        await settle()
+        expect(session.emitted.join('').slice(redraw.length)).toBe('::TRZSZ:TRANSFER:S:1.1.7:1700000100000:4243\r\n')
+    })
+
+    it('adopting a window with a long history passes it to Tabby in pieces of at most 16 KiB, split at line ends', async () => {
+        const lines = Array.from({ length: 2000 }, (_, i) => `\x1b[38;5;${i % 256}mline ${i} ` + 'x'.repeat(140) + '\x1b[0m é')
+        const { session } = await sessionWithHistory(lines)
+        await session.start({ adopt: true })
+        const pieces = session.emitted
+        expect(pieces.length).toBeGreaterThan(1)
+        for (const piece of pieces) {
+            expect(Buffer.byteLength(piece, 'utf-8')).toBeLessThanOrEqual(16 * 1024)
+        }
+        const history = pieces.filter(piece => piece.includes('line '))
+        expect(history.length).toBeGreaterThan(1)
+        for (const piece of history.slice(0, -1)) {
+            expect(piece.endsWith('\n')).toBe(true)
+        }
+        expect(pieces.join('')).toContain(lines.join('\r\n'))
+    })
+
+    it('adopting a window whose history has one 300 KB line passes it in pieces of at most 16 KiB, splitting no character', async () => {
+        const long = 'é€😀x'.repeat(30000)
+        const { session } = await sessionWithHistory(['$ cat min.js', long, '$ '])
+        await session.start({ adopt: true })
+        const pieces = session.emitted
+        for (const piece of pieces) {
+            expect(Buffer.byteLength(piece, 'utf-8')).toBeLessThanOrEqual(16 * 1024)
+            expect(piece).not.toContain('\ufffd')
+        }
+        expect(pieces.join('')).toContain('$ cat min.js\r\n' + long + '\r\n$ ')
+    })
+
     // tmux's capture-pane -e never ends with a reset: when the last captured
     // cell is styled, the style stays on after the snapshot and would carry
     // over to the program's next redraw.

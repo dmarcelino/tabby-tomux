@@ -617,3 +617,19 @@ Not checked here: the production build on Windows or Linux, and the package inst
 ## Install from Tabby's plugin manager (change add-npm-release-pipeline, task 7.8), 2026-12-01
 
 Reported by the user, not checked by Claude: on Windows 11 with Tabby 1.0.239, every step of task 7.8 succeeded. tomux 0.1.0 was found under Settings → Plugins and installed, `log.txt` showed `tomux plugin loaded v0.1.0` after the restart, and a tomux tab worked. The time until the plugin was listed was not recorded; npm's search API listed `tabby-tomux` 0.1.0 later the same day.
+
+## Redraws without trzsz transfer starts (change redraw-without-transfer-starts, task 3.2), 2026-12-06
+
+Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its DevTools port, with a separate data folder (`--user-data-dir` and `TABBY_CONFIG_DIRECTORY`) made by `scripts/demo/setup.mjs tmux`. The plugin folder held tomux and tabby-trzsz 1.0.9 (from npm, with its `trzsz` dependency), with trzsz's download folder set to a temporary folder. The SSH host was the demo host from `scripts/demo/host.sh` (Debian 13, tmux 3.5a) with trzsz py 1.1.8 installed by pip. Each check ran twice: once with tomux built from `main` (8ed9fba, without the fix) and once from this branch (d1a36f3), linked in turn as the plugin. "Redraw" means both quitting and relaunching Tabby (the restored tab adopts its window) and killing the host's SSH session processes, then pressing a key to reconnect. Results were read from the host with `tmux capture-pane` and `list-clients`, from `log.txt`, and by recording every piece the tomux session passed to Tabby's `emitOutput`.
+
+| Check | Without the fix (8ed9fba) | With the fix (d1a36f3) |
+|---|---|---|
+| `tsz` of a 300 KB file in a tomux tab, before any redraw | Saved, md5 matches | Saved, md5 matches |
+| Typing after a redraw of the pane with that `tsz` in its history | Dropped after both redraws. trzsz typed `#ACT:…` into the shell; Ctrl+C made it type `#fail:…` and typing worked again | Worked after both redraws. No `#ACT:` in the pane |
+| `tsz` of a second 300 KB file after the redraws | Saved, md5 matches (after the Ctrl+C) | Saved, md5 matches |
+| Pane with a trzsz marker line and 1,500 lines of 300+ characters (5,978 history rows), reconnect | 2 pieces, the largest 465,411 bytes, with the marker whole | 30 pieces, the largest 16,120 bytes, 465,424 bytes in all, marker broken by the NUL |
+| The marker line on screen after the redraw | Shown | Shown, same text |
+| `zmodem detection error` (`Maximum call stack size exceeded`) in `log.txt` | One per redraw: 2 in the long-history run, 2 in the trzsz run | None |
+| Host at the end of each run | 1 window, 1 client | 1 window, 1 client |
+
+Not checked: `trz` (upload), a `tsz` still waiting when the tab reconnects (design decision 3), Windows and Linux.

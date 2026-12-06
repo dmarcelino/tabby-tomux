@@ -16,6 +16,12 @@ import { PaneBorderStatus, paneCellInLayout, PaneRows, paneRows } from './tmux/l
 import { PaneOutputNormalizer } from './tmux/paneOutput'
 import { dropTerminalReplies, encodeSendKeys } from './tmux/sendKeys'
 
+/**
+ * Upper bound, in bytes, on one piece of output passed to Tabby. Tabby's
+ * ZMODEM detection copies each piece with `push.apply`, which overflows the
+ * stack on a redraw of hundreds of kilobytes.
+ */
+export const MAX_OUTPUT_PIECE = 16 * 1024
 /** Upper bound on one batched line of send-keys commands written to tmux. */
 const MAX_BATCH_LINE = 8192
 /**
@@ -311,9 +317,39 @@ export class TomuxPaneSession extends BaseSession {
         }
     }
 
+    /** Passes `text` on in pieces of at most `MAX_OUTPUT_PIECE` bytes (see `splitOutput`). */
     private emitText (text: string): void {
-        if (text) {
-            this.emitOutput(Buffer.from(text, 'utf-8'))
+        for (const piece of splitOutput(text, MAX_OUTPUT_PIECE)) {
+            this.emitOutput(piece)
         }
     }
+}
+
+/**
+ * `text` as UTF-8 pieces of at most `maxBytes` bytes (at least 4), cut at
+ * line ends. A line longer than `maxBytes` is cut within the line, at a
+ * character boundary. The pieces are views of one encoded buffer.
+ */
+export function splitOutput (text: string, maxBytes: number): Buffer[] {
+    const whole = Buffer.from(text, 'utf-8')
+    const pieces: Buffer[] = []
+    let start = 0
+    while (whole.length - start > maxBytes) {
+        const limit = start + maxBytes
+        const newline = whole.subarray(start, limit).lastIndexOf(0x0a)
+        let end = start + newline + 1
+        if (newline < 0) {
+            // No line end within the limit: back up off UTF-8 continuation bytes.
+            end = limit
+            while ((whole[end] & 0xc0) === 0x80) {
+                end--
+            }
+        }
+        pieces.push(whole.subarray(start, end))
+        start = end
+    }
+    if (start < whole.length) {
+        pieces.push(start ? whole.subarray(start) : whole)
+    }
+    return pieces
 }
