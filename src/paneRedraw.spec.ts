@@ -53,6 +53,20 @@ function cursorHidden (term: Terminal): boolean {
     return (term as any)._core.coreService.isCursorHidden
 }
 
+/** Every cell of the active buffer: its text, colours and bold, and the cursor. */
+function cells (term: Terminal): unknown[] {
+    const buffer = term.buffer.active
+    const out: unknown[] = [buffer.type, buffer.cursorX, buffer.cursorY]
+    for (let y = 0; y < buffer.length; y++) {
+        const line = buffer.getLine(y)
+        for (let x = 0; x < term.cols; x++) {
+            const cell = line?.getCell(x)
+            out.push([cell?.getChars(), cell?.getFgColor(), cell?.getBgColor(), cell?.isBold()])
+        }
+    }
+    return out
+}
+
 describe('pane redraw in xterm.js', () => {
     it('restored tab: the program\'s exit brings back the shell\'s screen with nothing of the program\'s', async () => {
         const term = await terminalAfter(renderCapture(CLAUDE_RUNNING), CLAUDE_EXIT)
@@ -158,6 +172,29 @@ describe('pane redraw in xterm.js', () => {
         expect(screen(term)).toEqual(['', '', '', '', '', ''])
         expect(cursorHidden(term)).toBe(false)
         expect(term.modes.mouseTrackingMode).toBe('none')
+    })
+
+    it('a trzsz start marker in the capture is drawn the same, but never sent whole', async () => {
+        const marker = '::TRZSZ:TRANSFER:S:1.1.7:1700000000000:4242'
+        const capture: TmuxPaneCapture = {
+            ...CLAUDE_RUNNING,
+            // The second marker's `::TRZSZ` ends at the right margin.
+            text: ['$ tsz f', marker, 'x'.repeat(COLS - 7) + marker, '$ '].join('\n'),
+            alternate: { text: ['\x1b[1;31m' + marker.slice(0, COLS) + '\x1b[0m'].join('\n'), savedCursor: null },
+        }
+        const unchanged = (text: string): string => text.replace(/\0/g, '')
+        const redraw = renderCapture(capture)
+        expect(redraw).not.toContain('::TRZSZ:TRANSFER:')
+        const term = await terminalAfter(redraw)
+        const reference = await terminalAfter(unchanged(redraw))
+        expect(cells(term)).toEqual(cells(reference))
+        expect(allLines(term).join('\n')).toContain(marker.slice(0, COLS))
+        await new Promise<void>(resolve => term.write(CLAUDE_EXIT, resolve))
+        await new Promise<void>(resolve => reference.write(CLAUDE_EXIT, resolve))
+        expect(term.buffer.active.type).toBe('normal')
+        expect(cells(term)).toEqual(cells(reference))
+        expect(allLines(term).join('\n')).toContain(marker.slice(0, COLS))
+        expect(allLines(term)).toContain('x'.repeat(COLS - 7) + '::TRZSZ')
     })
 
     it('modes: cursor and every mouse mode reset, then the pane\'s mode and encoding set', () => {
