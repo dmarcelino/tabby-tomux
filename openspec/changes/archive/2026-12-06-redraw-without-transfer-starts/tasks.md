@@ -16,4 +16,4 @@
 ## 3. Checks
 
 - [x] 3.1 Run `npm run typecheck`, `npm test`, `npm run build` and `npm run check:package` and verify they pass with no new build warnings; run `openspec validate redraw-without-transfer-starts --strict` and verify it passes
-- [ ] 3.2 In a running Tabby with tabby-trzsz, against a real tmux: reconnect a tab whose pane history has a `tsz` download (no freeze, typing works), run `tsz` afterwards (file saved), and restore a pane with a long history (no `zmodem detection error` in `log.txt`). Record the results in `doc/TESTING.md`, or say which could not be run
+- [x] 3.2 In a running Tabby with tabby-trzsz, against a real tmux: reconnect a tab whose pane history has a `tsz` download (no freeze, typing works), run `tsz` afterwards (file saved), and restore a pane with a long history (no `zmodem detection error` in `log.txt`). Record the results in `doc/TESTING.md`, or say which could not be run
