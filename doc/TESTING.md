@@ -617,3 +617,42 @@ Not checked here: the production build on Windows or Linux, and the package inst
 ## Install from Tabby's plugin manager (change add-npm-release-pipeline, task 7.8), 2026-12-01
 
 Reported by the user, not checked by Claude: on Windows 11 with Tabby 1.0.239, every step of task 7.8 succeeded. tomux 0.1.0 was found under Settings → Plugins and installed, `log.txt` showed `tomux plugin loaded v0.1.0` after the restart, and a tomux tab worked. The time until the plugin was listed was not recorded; npm's search API listed `tabby-tomux` 0.1.0 later the same day.
+
+## Reconnect on click and focus (change reconnect-on-click-and-focus, tasks 5.2 and 5.3), 2026-12-05
+
+Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1`, its DevTools port and the separate data folder from `scripts/demo/setup.mjs` (variant `tmux`), which links this worktree in as the plugin. The real Tabby config and plugin link were not used. `log.txt` showed `tomux plugin loaded v0.1.0`. The host was the demo container from `scripts/demo/host.sh` (Debian 13, tmux 3.5a, `127.0.0.1:2222`), session `demo` with windows `@0`, `@1` and `@2`, one tab each. The connection was dropped by killing the container's `sshd-session` processes; its listening `sshd` and tmux kept running. Clicks and drags were DevTools mouse events; tab selection went through `AppService.selectTab()`. Each result was read from the tabs' `session.open`, `reconnectOffered` and `isDisconnectedByHand`, from `log.txt`, and from `tmux list-windows` / `list-clients` on the host.
+
+| Check | Result |
+|---|---|
+| Drop with three tabs open | All three showed "Lost the connection to tmux" and offered a reconnect |
+| Drag across the first lines of the active disconnected tab | The text stayed selected (`emo@my-server:~$ … Lost the connection to tmux…`), and the tab stayed disconnected 1.5 s later |
+| Double click in the same tab | No reconnect. The row clicked was empty, so this shows the `detail > 1` rule, not a word selection |
+| Single click in the terminal | After the 500 ms wait, only that tab reconnected (`reconnecting on a click`); the other two kept their offer |
+| Select the second tab, then the third | Each reconnected when selected (`reconnecting on focus`). Windows `@0 @1 @2`, one client |
+| Drop, then the active tab's `emitFocused()`, which is what Tabby calls when its window gains focus | The active tab reconnected. A real window-focus event could not be produced: macOS kept `isFocused()` false for the test window even after `app.focus({ steal: true })` |
+| Disconnect by hand (`disconnect()`, what the hotkey calls), select another tab, select it again | It stayed disconnected. A click in it then reconnected it |
+| Click on the bottom padding (the `content` element, outside the xterm screen) | Reconnected (this answers the design's open question) |
+| Click on the right edge | That is xterm's scrollbar; Chromium fires no `click` for it, so no reconnect |
+
+Backoff, with the host made to fail every connect (a temporary `ForceCommand /bin/false` drop-in, reloaded with SIGHUP), all tabs disconnected:
+
+| Time | Action | Result in `log.txt` |
+|---|---|---|
+| 2.0 s | Click in tab `@2` | Tried at once and failed |
+| 2.8 s | Select tab `@0` | `not reconnecting on focus … focus may try again in 2 s` |
+| 5.1 s | Select tab `@1` | Tried and failed |
+| 5.9 s | Select tab `@0` | `… try again in 4 s` |
+| 10.2 s | Select tab `@0` | Tried and failed |
+| 10.9 s | Select tab `@1` | `… try again in 8 s` |
+| 12.3 s | Click in tab `@1` | Tried at once and failed |
+| 13.0 s | Select tab `@2` | `… try again in 16 s` |
+| 14.0 s | Host restored | |
+| 14.8 s | Select tab `@0` | `… try again in 14 s`, no attempt |
+| 16.1 s | Click in tab `@0` | Connected (`tmux connection opened`) |
+| 17.0 s, 17.8 s | Select tabs `@1`, `@2` | Each reconnected at once on the shared connection |
+
+At the end: windows `@0 @1 @2`, one client, no extra tabs. Each tab selection logged the "not reconnecting" line twice, because Tabby's split container emits focus twice per selection.
+
+The first run of these checks found a bug, fixed before the results above: Tabby's split container emits focus on every click in a pane, so the click at the end of a drag-select reconnected through focus, past the selection check. Focus caused by a click or mouse move inside the tab is now left to the click rule (`PointerFocusFilter`, design D2).
+
+Not checked: Windows and Linux, a real window-focus event, Tabby's "focus follows mouse" setting, and a profile that asks for a password.
