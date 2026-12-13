@@ -13,13 +13,6 @@ const LEAVE_ALTERNATE_SCREEN = '\x1b[?1049l'
 const CURSOR_HOME = '\x1b[H'
 /** Every mouse tracking mode and encoding off. */
 const MOUSE_OFF = '\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\x1b[?1006l'
-/** What trzsz's `tsz` and `trz` print to start a transfer; the tabby-trzsz plugin watches output for it. */
-const TRZSZ_START = /::TRZSZ:TRANSFER:/g
-/**
- * The start marker with a NUL inside: terminals ignore NUL, so it looks the
- * same, but tabby-trzsz no longer finds it (change redraw-without-transfer-starts).
- */
-const TRZSZ_START_BROKEN = '::TRZSZ\0:TRANSFER:'
 /** A terminal's modes before any program changed them: cursor shown, mouse off. */
 export const DEFAULT_MODES: TmuxPaneModes = { cursorVisible: true, mouseMode: null, mouseEncoding: null }
 
@@ -57,9 +50,6 @@ export const CLEAR_SCREEN = LEAVE_ALTERNATE_SCREEN + RESET_STYLE + '\x1b[2J\x1b[
  * program's next redraw. tmux can't report the program's current style;
  * between screen updates it is the default. The reset before ESC[?1049h also
  * makes the default style the one the program's exit restores.
- *
- * A captured trzsz start marker is output a transfer already handled when it
- * was printed: it is broken up so the redraw doesn't start another one.
  */
 export function renderCapture (capture: TmuxPaneCapture): string {
     let out = paneRows(capture.paneHeight) + RESET_STYLE + capturedText(capture.text) + RESET_STYLE
@@ -99,10 +89,6 @@ function paneRows (height: number): string {
 }
 
 function capturedText (text: string): string {
-    return toCrlf(text).replace(TRZSZ_START, TRZSZ_START_BROKEN)
-}
-
-function toCrlf (text: string): string {
     return text.replace(/\n/g, '\r\n')
 }
 

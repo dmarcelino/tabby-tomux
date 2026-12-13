@@ -43,6 +43,10 @@ export class TomuxPaneSession extends BaseSession {
     /** Read when the session starts; a layout's cells include the status line's row (see `paneRows`). */
     private borderStatus: PaneBorderStatus = 'off'
     private listening = false
+    /** Whether Tabby asked for the session's output yet (`releaseInitialDataBuffer`). */
+    private outputReleased = false
+    /** Output produced before Tabby asked for it, in order. */
+    private queuedOutput: OutputPiece[] = []
     /**
      * Number of the latest capture. Only the latest is drawn: a pane in the
      * alternate screen takes two tmux lines to capture, so an earlier pane's
@@ -168,6 +172,20 @@ export class TomuxPaneSession extends BaseSession {
     resize (columns: number, rows: number): void {
         this.gate.pushReapply()
         this.onResize(columns, rows)
+    }
+
+    /**
+     * Passes on output held by `BaseSession`'s middleware chain first, then
+     * the output this session queued, each piece on its own path.
+     */
+    releaseInitialDataBuffer (): void {
+        super.releaseInitialDataBuffer()
+        this.outputReleased = true
+        const queued = this.queuedOutput
+        this.queuedOutput = []
+        for (const piece of queued) {
+            this.passOn(piece)
+        }
     }
 
     /** Ends the session on the Tabby side only. Never touches tmux. */
@@ -298,8 +316,8 @@ export class TomuxPaneSession extends BaseSession {
             case 'redraw':
                 this.shownRows = entry.rows
                 this.keeper.discardHeld()
-                this.emitText(this.keeper.setHeight(entry.rows?.pane ?? 0))
-                this.emitText(this.keeper.process(entry.text))
+                this.emitText(this.keeper.setHeight(entry.rows?.pane ?? 0), true)
+                this.emitText(this.keeper.process(entry.text), true)
                 break
             case 'layout': {
                 const before = this.shownRows
@@ -317,12 +335,43 @@ export class TomuxPaneSession extends BaseSession {
         }
     }
 
-    /** Passes `text` on in pieces of at most `MAX_OUTPUT_PIECE` bytes (see `splitOutput`). */
-    private emitText (text: string): void {
-        for (const piece of splitOutput(text, MAX_OUTPUT_PIECE)) {
-            this.emitOutput(piece)
+    /**
+     * Passes `text` on in pieces of at most `MAX_OUTPUT_PIECE` bytes (see
+     * `splitOutput`), or queues them until Tabby asks for the session's
+     * output. `redraw` marks text drawn from a capture.
+     */
+    private emitText (text: string, redraw = false): void {
+        for (const data of splitOutput(text, MAX_OUTPUT_PIECE)) {
+            if (this.outputReleased) {
+                this.passOn({ data, redraw })
+            } else {
+                this.queuedOutput.push({ data, redraw })
+            }
         }
     }
+
+    /**
+     * A redraw rebuilds the screen; it is not new output from the program.
+     * It skips the middleware chain, where Tabby and its plugins filter output
+     * (trzsz and ZMODEM transfer detection, for example), so none of them act
+     * on replayed history. It goes to the output streams the way `BaseSession`
+     * passes on its chain's output (`outputToTerminal$`). Everything else goes
+     * through the chain.
+     */
+    private passOn (piece: OutputPiece): void {
+        if (piece.redraw) {
+            this.output.next(piece.data.toString('utf-8'))
+            this.binaryOutput.next(piece.data)
+        } else {
+            this.emitOutput(piece.data)
+        }
+    }
+}
+
+/** A piece of output; `redraw` when it was drawn from a capture. */
+interface OutputPiece {
+    data: Buffer
+    redraw: boolean
 }
 
 /**
