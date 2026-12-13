@@ -672,3 +672,22 @@ Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its
 | Host at the end of each run | 1 window, 1 client | 1 window, 1 client |
 
 Not checked: `trz` (upload), a `tsz` still waiting when the tab reconnects (design decision 3), Windows and Linux.
+
+## Redraws skip Tabby's output filters (change redraw-bypasses-output-filters, task 5.2), 2026-12-13
+
+Setup: Tabby 1.0.238 on macOS, started with `TOMUX_DEV=1` and driven through its DevTools port, with a separate data folder (`--user-data-dir` and `TABBY_CONFIG_DIRECTORY`) holding the `scripts/demo/setup.mjs tmux` profiles, this worktree linked in as the plugin, and tabby-trzsz 1.0.9 (with its `trzsz` dependency), whose download folder was a temporary folder. `log.txt` showed `tomux plugin loaded v0.1.0` on each of the 6 launches. The SSH host was the demo host from `scripts/demo/host.sh` (Debian 13, tmux 3.5a, `history-limit 10000`) with trzsz py 1.1.8, session `demo` with windows `@0` and `@1`, one tab each. "Restart-restore" means quitting and relaunching Tabby, then selecting the tab, which then adopts its window. "Reconnect" means killing the host's `sshd-session` processes, then pressing a key in the tab. To see which path each piece took, the pane session's `passOn` and `BaseSession.emitOutput` were wrapped from DevTools before the redraw. The screen was read from xterm's buffer, and the host from `tmux capture-pane`, `list-windows` and `list-clients`.
+
+| Check | Result |
+|---|---|
+| `tsz` of a 300 KB file in a tomux tab, before any redraw | Saved, md5 matches |
+| Restart-restore of the pane with that `tsz` in its history | 29 redraw pieces (398,650 bytes, largest 16,384) went straight to the output streams, the marker line among them; none went through `emitOutput`. The marker line on screen equals tmux's (`::TRZSZ:TRANSFER:S:1.1.8:…`). No freeze: typed `echo` ran. No `#ACT:` or `#fail:` in the pane |
+| Reconnect of the same pane | 29 redraw pieces, all direct, none through `emitOutput`. Marker line shown once, unchanged. Typing worked. One client |
+| `tsz` of a second 300 KB file after both redraws | Saved, md5 matches. Its marker went through `emitOutput` (469 live pieces) |
+| Same pane after 1,500 lines of 300+ characters (9,020 history rows), reconnect, then restart-restore | 62 redraw pieces each time (942,905 bytes, largest 16,384), all direct. All 1,500 lines on screen in order, marker shown once, typing worked |
+| `zmodem detection error` in `log.txt` | None, over all 6 launches. No other error lines |
+| A pane printing a counter every 10 ms, restart-restore and adopt while it runs | 55 redraw pieces, then 467 live pieces, each live piece through `emitOutput`; the first live piece (`N1042…`) came 7 ms after the first redraw piece. On screen, `N1` to `N1504` with no duplicate and no gap. An earlier run of the same check, not logged, showed `L1` to `L1408` with no duplicate and no gap |
+| Host at the end | 2 windows, 1 client |
+
+Seen along the way: after a relaunch, Tabby showed the last tab (`@1`) as active even when the other tab was active at quit. This change does not touch tab selection, and it was not looked into further.
+
+Not checked: whether any live output arrived while the session still held its output before release (the wrappers see pieces only after release, so both cases look the same), `trz` (upload), a `tsz` still waiting when the tab reconnects, other output-filtering plugins, Windows and Linux.
