@@ -157,6 +157,7 @@ describe('project website', () => {
             expect(all(menu!, /<a href="([^"]+)">([^<]+)<\/a>/g).map(([, href, label]) => [label, href])).toEqual([
                 ['tabby-drop-n-paste', 'https://tabby-drop-n-paste.dariomarcelino.com/'],
                 ['tabby-bell-indicator', 'https://tabby-bell-indicator.dariomarcelino.com/'],
+                ['tabby-browser-picker', 'https://tabby-browser-picker.dariomarcelino.com/'],
             ])
         }
     })
@@ -174,11 +175,12 @@ describe('project website', () => {
         expect(html.indexOf('href="#install"')).toBeLessThan(html.indexOf('demo.gif'))
     })
 
-    test('the landing page has the Claude Code section and links to both companion plugins', () => {
+    test('the landing page has the Claude Code section and links to the companion plugins', () => {
         const html = read(home.file)
         expect(html).toMatch(/<h2 id="claude-code">/)
         expect(html).toContain('https://tabby-drop-n-paste.dariomarcelino.com/')
         expect(html).toContain('https://tabby-bell-indicator.dariomarcelino.com/')
+        expect(html).toContain('https://tabby-browser-picker.dariomarcelino.com/')
     })
 
     test('facts on the landing page match the README', () => {
