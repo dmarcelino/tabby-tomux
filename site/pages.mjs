@@ -33,6 +33,7 @@ export const NAV = [
         children: [
             { label: 'tabby-drop-n-paste', href: 'https://tabby-drop-n-paste.dariomarcelino.com/' },
             { label: 'tabby-bell-indicator', href: 'https://tabby-bell-indicator.dariomarcelino.com/' },
+            { label: 'tabby-browser-picker', href: 'https://tabby-browser-picker.dariomarcelino.com/' },
         ],
     },
     { label: 'Source', href: REPO },
