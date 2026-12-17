@@ -111,6 +111,7 @@ fi</code></pre>
   <li>All tabs of one session share one size: the size of the focused tab.</li>
   <li>Opening the same session in two Tabby windows shows its terminals in both.</li>
   <li>When a tab is drawn again from tmux (after a restart, on Reconnect, or when the window’s active pane changes), some terminal settings a running program turned on, such as bracketed paste, are missing until the program sets them again.</li>
+  <li>A tab drawn again from tmux shows the pane’s history as tmux keeps it, including the raw text that earlier file transfers, such as trzsz’s, left in it. Tabby plugins that change or hide terminal output don’t act on that redraw; they act on everything the pane prints afterwards.</li>
 </ul>
 
 <h2 id="faq">Questions</h2>

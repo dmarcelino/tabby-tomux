@@ -52,7 +52,7 @@ export const CLEAR_SCREEN = LEAVE_ALTERNATE_SCREEN + RESET_STYLE + '\x1b[2J\x1b[
  * makes the default style the one the program's exit restores.
  */
 export function renderCapture (capture: TmuxPaneCapture): string {
-    let out = paneRows(capture.paneHeight) + RESET_STYLE + toCrlf(capture.text) + RESET_STYLE
+    let out = paneRows(capture.paneHeight) + RESET_STYLE + capturedText(capture.text) + RESET_STYLE
     const alternate = capture.alternate
     if (alternate) {
         if (alternate.savedCursor) {
@@ -62,7 +62,7 @@ export function renderCapture (capture: TmuxPaneCapture): string {
         // it was, and gives it the whole screen as its region: draw the
         // program's screen from the top, in the pane's rows.
         out += ENTER_ALTERNATE_SCREEN + (paneRows(capture.paneHeight) || CURSOR_HOME) +
-            RESET_STYLE + toCrlf(alternate.text) + RESET_STYLE
+            RESET_STYLE + capturedText(alternate.text) + RESET_STYLE
     }
     return out + moveCursor(capture.cursorX, capture.cursorY) + renderModes(capture.modes)
 }
@@ -88,7 +88,7 @@ function paneRows (height: number): string {
     return height > 0 ? `\x1b[1;${height}r` : ''
 }
 
-function toCrlf (text: string): string {
+function capturedText (text: string): string {
     return text.replace(/\n/g, '\r\n')
 }
 

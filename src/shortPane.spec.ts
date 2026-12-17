@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it, vi } from 'vitest'
 import { Terminal } from '@xterm/headless'
+import type { OutputLogs } from './baseSession.testing'
 import { TomuxPaneSession } from './paneSession'
 import { renderCapture } from './paneRedraw'
 import { TomuxConnection } from './tmux/connection'
@@ -14,17 +15,9 @@ import { FakeTmux, settle } from './tmux/fakeTmux.testing'
 // session's captures. The tab's top rows must match it, and its rows below
 // the pane stay empty.
 
-// tabby-terminal needs Tabby's Angular runtime; a minimal BaseSession is enough
-// here. vi.mock is hoisted above the imports.
-vi.mock('tabby-terminal', () => ({
-    BaseSession: class {
-        open = false
-        constructor (protected logger: unknown) {}
-        readonly emitted: string[] = []
-        emitOutput (data: Buffer): void { this.emitted.push(data.toString('utf-8')) }
-        async destroy (): Promise<void> { /* nothing to release */ }
-    },
-}))
+// tabby-terminal needs Tabby's Angular runtime (see baseSession.testing.ts).
+// vi.mock is hoisted above the imports.
+vi.mock('tabby-terminal', async () => ({ BaseSession: (await import('./baseSession.testing')).FakeBaseSession }))
 
 const COLS = 40
 const TAB_ROWS = 25
@@ -96,7 +89,7 @@ class Harness {
 
     private constructor (
         readonly tmux: FakeTmux,
-        readonly session: TomuxPaneSession & { emitted: string[] },
+        readonly session: TomuxPaneSession & OutputLogs,
         private paneId: string,
         pane: Terminal,
     ) {
@@ -115,6 +108,7 @@ class Harness {
         harness.windowRows = capture.windowHeight
         harness.answerCaptures()
         await session.start({ adopt: true })
+        session.releaseInitialDataBuffer()
         await harness.flush()
         return harness
     }

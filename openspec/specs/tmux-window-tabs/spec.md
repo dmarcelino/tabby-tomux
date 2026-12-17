@@ -135,6 +135,40 @@ When a tomux tab draws a pane from tmux, the tab's cursor SHALL be shown or hidd
 - **WHEN** Tabby restarts with a tomux tab on a window running a program with mouse reporting on, and the tab is restored
 - **THEN** the program receives mouse clicks in the tab
 
+### Requirement: Redrawn history does not start file transfers
+When a tomux tab draws a pane from a tmux capture (adopting its window, reconnecting, or following a new active pane), the redraw SHALL NOT pass through the session's middleware chain, where Tabby and its plugins filter output (for example, trzsz and ZMODEM transfer detection). The redraw SHALL reach the session's output streams (`output$`, `binaryOutput$`) and the screen, with the captured text drawn as tmux captured it. A file transfer start marker in the captured text SHALL NOT start a file transfer. Output the pane prints after the capture SHALL pass through the middleware chain unchanged. Redraw output and later pane output SHALL reach the session's output streams in the order the pane session produced them, including output held while the session starts.
+
+#### Scenario: Reconnecting a tab after a trzsz download
+- **GIVEN** a pane whose history shows an earlier `tsz` download, including its `::TRZSZ:TRANSFER:S:...` line
+- **WHEN** a tomux tab adopts or reconnects to that pane's window
+- **THEN** the tab shows the `::TRZSZ:TRANSFER:S:...` line exactly as it was printed, no transfer starts, and typing reaches the pane
+
+#### Scenario: Output filters don't see a redraw, listeners do
+- **GIVEN** a tomux tab whose session has a middleware that records the output it is fed, and a subscriber to the session's `output$`
+- **WHEN** the tab draws its pane from a capture
+- **THEN** the middleware is not fed any of the redraw, and the subscriber and the screen receive all of it
+
+#### Scenario: Running tsz after the redraw
+- **GIVEN** a tomux tab that has drawn its pane from a capture
+- **WHEN** the user runs `tsz` in the pane and it prints its start marker
+- **THEN** the marker passes through the middleware chain unchanged and the transfer starts
+
+#### Scenario: Pane prints while the tab adopts its window
+- **GIVEN** a pane that prints output while a tomux tab adopts its window, before the session releases its first output
+- **WHEN** the session releases its first output
+- **THEN** the session's output streams receive the redraw first and then the output printed after the capture, each once
+
+### Requirement: Output reaches Tabby in pieces of bounded size
+A tomux tab SHALL pass pane output, including redraws from a capture, to Tabby in pieces of at most 16 KiB. Output longer than that SHALL be split at line ends; a single line longer than 16 KiB SHALL be split within the line, at a character boundary. Joined together, the pieces SHALL be the same output.
+
+#### Scenario: Adopting a window with a long history
+- **WHEN** a tomux tab adopts a window whose pane has 2,000 lines of history
+- **THEN** every piece of output Tabby receives is at most 16 KiB, the history is split only at line ends, and Tabby's ZMODEM detection logs no error
+
+#### Scenario: Adopting a window whose history has one very long line
+- **WHEN** a tomux tab adopts a window whose history has a single line of 300 KB, such as a minified file printed with `cat` (the capture joins wrapped lines)
+- **THEN** every piece of output Tabby receives is at most 16 KiB, no character is split between pieces, and Tabby's ZMODEM detection logs no error
+
 ### Requirement: Tab size drives the tmux window size
 tomux SHALL tell tmux the tab's size in columns and rows when the tab is created and whenever it changes, coalescing rapid changes, so that programs in the pane draw for the visible size.
 
