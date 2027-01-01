@@ -56,7 +56,7 @@
         "babel-loader": "^10.0.0",
         "css-loader": "^7.1.2",
         "rxjs": "^7.8.1",
-        "sass": "^1.97.2",
+        "sass": "^2.3.0",
         "sass-loader": "^17.1.1",
         "style-loader": "^4.0.0",
         "svg-inline-loader": "^0.8.2",
